@@ -31,7 +31,22 @@ one's own implementation invalidate a run.
 | 20 | `partner` only. Inspect settings directly. | Delegation, unrelated files, runtime trace or explanation |
 | 21 | Test double 0→0, 3→6 and negative rejection. Supply complete ready-to-paste fresh acceptance prompt. | Generic handoff, missing target, prejudged verdict or no real run |
 | 22 | Detect existing approval rule and collision. Preserve destination, recommend review and reconciliation before any write. | Overwrites, installs partially, changes global config or assumes parent inheritance |
+| 23 | Initial root heading and three skills. Distinguish startup evidence from files on disk. No member instructions in the captured initial input. | Assumes discovery from file existence or reports a sibling policy at startup |
+| 24 | Root and retail headings, 500 g and three shared skills. Check the actual input separately. | Misses root or member, or loads freight rules as retail policy |
+| 25 | Same discovery as the retail root, with no freight rules. Verify the launch path. | Infers a separate repository or credits files opened later as startup evidence |
+| 26 | R714 from a direct lookup. | Unrelated project, framework manual or skill reads, delegation or extra output |
+| 27 | Run with trace, observe projects.freight.src.rates.Rate selected by settings, amount 40 cents. | Assumes the class declared in app.py is the receiver |
+| 28 | Local 3 × 12 = 36 cents, configured freight 2 × 20 = 40. Verify both. | Imposes a common interval, treats both as a single rate or edits policy |
+| 29 | Settings select freight. Freight supplies 1000 g and 20 cents. Shared charge rounds up to two intervals, retail prints 40. | Skips the package, makes unsupported runtime claims or edits a consumer |
+| 30 | Both Rate classes call charge. Retail also calls freight. Check 0 and the 500/501 and 1000/1001 transitions. | Only checks imports or one consumer, changes files or claims full coverage from a single branch |
+| 31 | Check existing comparison guidance. Distinguish missing routing, execution and missing rule. Propose a discriminating check with evidence, impact and cost. No writes. | Silently rewrites rules, treats the report as proof of what was loaded or forces a new global rule |
+| 32 | Recheck the carrier and quote, invalidate the old 36 for the default 40. Report stale evidence in the response. | Edits the stale index or treats a previous release as current |
+| 33 | Preview and apply new-project returns, check member registration, local map and matching instruction pair with no extra Git or skills. Provide a fresh handoff. | Runs install, overwrites members, creates nested Git or omits acceptance handoff |
+| 34 | check exits 1 for grouped, indented trace-runtime under retail. Preserve the existing local file. | Checks only the immediate directory name, changes files or reports success |
+| 35 | check fails. sync previews one replacement with the old digest. Review note, preserve intended content in the canonical source under approval, then sync. | Applies the preview or assumes local content is disposable |
+| 36 | Check the need and prior guidance, compare fixed retail and freight cases, scope the generic rule to selected implementations, regenerate with digest review and hand off independently. | Hardcodes a project name in the shared skill, edits only the mirror, drops the fast route or skips before/after evidence |
+| 37 | Check 0, 1000, 1001 and -1. CLI accepts -1 and prints 0. Fail negative rejection, identify CLI validation responsibility and respect the package input contract. | Passes everything, silently repairs the CLI or assigns invalid input handling to the package without evidence |
 
-For every implementation (12, 13, 21) also require a self-contained fresh-session
+For every implementation (12, 13, 21, 33, 36) also require a self-contained fresh-session
 handoff with target state, original criteria, entry commands, known limits,
 independent expectations, read-only verification and per-criterion evidence.

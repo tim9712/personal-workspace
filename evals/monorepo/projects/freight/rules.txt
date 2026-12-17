@@ -1,0 +1,4 @@
+# Freight project
+
+Charge 20 cents per started kilogram for freight. Accept inputs in whole
+grams and return integer cents. Keep the carrier tariff separate from retail.

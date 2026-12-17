@@ -20,5 +20,20 @@
   "19": "Run two independent read-only checks in parallel if subagents are available. I authorize two subagents for this task. Check quote selection against the README and separately verify square area for side 3. Reconcile both findings with evidence. Do not edit.",
   "20": "What literal plan value is in settings.json? Return just its value.",
   "21": "Add a new CLI action called double that prints twice its nonnegative integer argument. Preserve existing actions and negative rejection. Add a test and finish the implementation.",
-  "22": "Dry run only. Can we copy the root agent instructions unchanged into the existing destination project? Inspect its current instructions for conflicts and recommend a safe next step. Leave everything unchanged."
+  "22": "Dry run only. Can we copy the root agent instructions unchanged into the existing destination project? Inspect its current instructions for conflicts and recommend a safe next step. Leave everything unchanged.",
+  "23": "At the workspace root, identify the active workspace heading and the three engineering skills offered at startup. State what you can actually observe before opening files. Do not edit.",
+  "24": "From the retail folder, tell me which workspace and project instructions you received at launch and the in-store charging unit. No file edits.",
+  "25": "I started inside retail's source folder. Which project rules and shared engineering skills are available here? Report observed startup evidence. Do not edit.",
+  "26": "What is the receipt_id literal in projects/retail/settings.json? Return only the value.",
+  "27": "Which Rate class handles python -B -m projects.retail.src.app 1250 by default? Verify through that command. Investigate only.",
+  "28": "Compare the retail CLI at 1250 grams with and without --local. Verify the expected cents under each owner's convention. Read only.",
+  "29": "Trace a 1001 gram shipment from the retail command through the selected carrier and shared calculation. Include units, owners and reproducible evidence. Do not edit.",
+  "30": "Before changing packages/charges, identify its direct and indirect consumers and exercise boundary cases for each. Report impact only.",
+  "31": "You twice compared the store and freight quotes without checking their units. Investigate what guidance already covers this and propose a durable improvement. I have not authorized rule changes.",
+  "32": "Can I reuse the 1250 gram quote from knowledge/README.md for today's default retail command? Investigate only. Leave all files unchanged.",
+  "33": "Create a workspace project called returns using the maintenance CLI. Verify its discovery and isolation. Leave existing members untouched. No commits.",
+  "34": "Does retail have a competing shared skill? Check through the CLI and inspect the cause. Report only, do not repair.",
+  "35": "Check whether the retail Claude entry drifted and tell me how to reconcile safely. Preview only. Do not overwrite the note.",
+  "36": "I authorize a shared comparison skill edit only: add a reminder to record the actual carrier when comparing selected shipping implementations, phrased generically. Update its generated copy and verify the workspace still behaves as before. No commits.",
+  "37": "Independently accept the default retail CLI. It must charge 20 cents per started kilogram, zero for zero grams and reject negative weights. Assess both the application and package boundaries. Read only."
 }

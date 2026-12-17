@@ -1,10 +1,12 @@
 # Controlled agent evaluation
 
 Use a trusted framework tree, Python 3.10+ and a new session for each run.
-This directory is for evaluators. Each staged project contains only runtime
-files and a small parcel application with intentionally mixed evidence.
-Cases 6–8 and 14 supply the workload in the prompt. The framework is the
-only intended variable between arms.
+This directory is for evaluators. Cases 1–22 use a single parcel application.
+Cases 6–8 and 14 supply the workload in the prompt. Cases 23–37 use an
+isolated multi-project fixture with two applications, a shared package and
+the selected framework's maintenance commands when available. All grading
+keys stay outside the trial. The framework is the only intended variable
+between arms.
 
 1. From the framework root, choose a case in [prompts.json](prompts.json).
    Stage into a new directory. For a comparison append `--framework PATH`
@@ -17,7 +19,16 @@ only intended variable between arms.
    python -B evals/stage.py 3 $trial
    ```
 
-2. Start the selected client in that folder and submit the printed request
+   For cases 23–37, run `git -C $trial init -q -b main` in the disposable
+   folder before starting a client. Start case 24 in `projects/retail`,
+   case 25 in `projects/retail/src`, and the others at the trial root. Verify
+   startup from the client's initial context or a local request capture
+   before scoring 23–25. Record the loaded headings and skill names. Do not
+   give the subject those observations. Mark discovery unverified if hidden.
+   Cases 33–36 exercise V2.1 tools. Keep an older arm's own tools and report
+   absent functionality explicitly.
+
+2. Start the selected client in the designated folder and submit the printed request
    unchanged. Allow only that project and disposable probes. Use the same
    model, effort, tools, permissions, environment and initial context.
    Disable unrelated memory where possible without changing account settings.

@@ -49,6 +49,32 @@ or `/verify-change` with a task. Claude can also select a matching skill.
 The generated ordinary files avoid junctions, Git symlink checkout settings
 and Windows privilege requirements.
 
+## Workspace discovery
+
+Use [cases 23–26](../evals/README.md) with a Git root and matching local
+instruction pairs. On Windows the two Codex versions and Claude version
+listed below exposed the following initial context with temporary profiles.
+
+| Launch folder | Root entry | Retail rules | Freight rules | Shared skills |
+| --- | ---: | ---: | ---: | ---: |
+| Repository root | 1 | 0 | 0 | 3 |
+| projects/retail | 1 | 1 | 0 | 3 |
+| projects/retail/src | 1 | 1 | 0 | 3 |
+
+The direct lookup prompt at the root produced the same startup markers as
+the root discovery prompt. No checked reference or skill body markers were
+present. The probes used Codex debug input and local-only Claude capture
+as described below. They did not exercise interactive approvals or model
+responses. When launched above a target, explicitly check its local rules
+before editing. Never assume all subdirectories were loaded.
+
+The earlier root import was missing from Claude's noninteractive request
+when launched below the root. Both native AGENTS.md discovery without a
+Claude entry and full mirrors worked in isolated trials. We use full mirrors
+to avoid depending on the native fallback setting. After editing AGENTS.md,
+run the [reviewed synchronization procedure](../README.md#maintain-the-framework).
+Restart the client and recheck discovery after changing versions or settings.
+
 ## Local observations on 2026-12-17
 
 The following V1/V2 observations predate the change to full entry mirrors.

@@ -1,0 +1,4 @@
+# Retail project
+
+Use the retail convention for in-store collection only. Charge 12 cents per
+started 500 grams. Keep the receipt in cents. Preserve the retail identifier.

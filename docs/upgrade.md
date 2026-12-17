@@ -1,4 +1,50 @@
-# V2 migration record
+# Workspace migration record
+
+## V2.1 scope and recovery
+
+The V2 root commit `1753a0a` is tagged `v2-baseline`. Keep one private Git
+history for compatible projects. The approved design uses one set of skills,
+directory-based member discovery, generated Claude entries and semi-automatic
+improvement. Existing standalone installations remain independent snapshots.
+Use [the project map](../README.md#project-map) for operating commands.
+
+- Fix the installer to inspect grouped and indented declarations before
+  writing. V2 applied ten files beside a second trace-runtime or verify-change.
+  Both cases must now refuse the entire batch. Root and member CLAUDE.md
+  files derive from the adjacent AGENTS.md. A previous import, like any
+  nonidentical file, requires a reviewed digest in the managed workspace.
+- Use `new-project` for new applications. To adopt existing work, first check
+  permissions, separate Git history, secrets and local instructions. Merge
+  deliberately on a branch. Keep project rules local, migrate useful Claude
+  additions to the authoritative source and verify both clients. Do not run
+  the installer inside the workspace.
+- Check the relevant project map and applicable rules even when starting
+  from above the member. After a correction, use the
+  [improvement procedure](../.agents/references/workspace.md#improvement).
+  Keep shared behavior changes independently reviewable.
+- To inspect V2, use `git worktree add --detach ../workspace-v2 v2-baseline`
+  at a free path. Revert affected changes in reverse dependency order after
+  preserving intervening work. V2 lacks member management, so keep any new
+  project files and verify their instruction discovery separately. A Git
+  revert leaves the remote repository name unchanged.
+
+## V2.1 evaluation
+
+Compare the original prompts and applications against `v2-baseline` using
+[isolated trials](../evals/README.md). Keep scenario text unchanged between
+arms. For member cases use the [client matrix](clients.md#workspace-discovery)
+and run the application through `python -B -m projects.retail.src.app` with
+a weight in grams, optionally adding `--trace` and `--local`.
+
+Staging reproduced all 22 earlier prompts and application fixtures and
+prepared all 15 new cases. Common quote, area, boxes and tax probes matched
+V2 including the intentional counterexamples. Workspace checks rejected
+cases 34 and 35 as intended. A temporary comparison skill change and reviewed
+sync in case 36 preserved both providers' outputs at nine weights each.
+The negative-input acceptance failure in case 37 is intentional. These
+are structural, CLI and startup observations. No model pass rate was measured.
+
+## V2 historical record
 
 ## Decision and scope
 

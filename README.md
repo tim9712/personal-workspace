@@ -44,7 +44,7 @@ and privacy requirements. Inspect staged paths before committing.
 | `.agents/skills/` | Authoritative portable procedures. `.claude/skills/` contains generated copies |
 | [CLI](tools/agent.py), [workspace rules](tools/workspace.py) and [tests](tests) | Validate members and runtime, generate mirrors and install snapshots |
 | [Evaluation](evals/README.md) | Isolated scenarios, controlled comparisons and separate grading |
-| [Migration record](docs/upgrade.md) | V1 preservation, backup, decisions and verification results |
+| [Migration record](docs/upgrade.md) | V2.1 adoption, recovery, earlier decisions and verification results |
 
 At startup the entry routes directly to selected skills or sections. References
 are ordinary links. Project-specific facts, decisions and task state stay with
