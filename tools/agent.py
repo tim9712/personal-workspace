@@ -5,42 +5,20 @@ import hashlib
 import os
 from pathlib import Path
 import re
-import stat
 import sys
 import tempfile
 
+from workspace import (CLAUDE, ENTRY, MIRRORS, SKILLS, check_scope, ordinary,
+                       project_plan, workspace_files)
+
 
 ROOT = Path(__file__).resolve().parents[1]
-SKILLS = Path(".agents/skills")
-MIRRORS = Path(".claude/skills")
 REFERENCES = Path(".agents/references")
 ENGINEERING = REFERENCES / "engineering.md"
-ENTRY = Path("AGENTS.md")
-CLAUDE = Path("CLAUDE.md")
 CORE = {"trace-runtime", "compare-results", "verify-change"}
 YAML_LITERALS = {"true", "false", "null", "yes", "no", "on", "off"}
 RESERVED_NAMES = YAML_LITERALS | {"synced", "anthropic-skills"}
-SHADOWS = ("AGENTS.override.md", ".claude/CLAUDE.md", "CLAUDE.local.md",
-           ".claude/AGENTS.md", ".claude/rules")
 LINK = re.compile(r"\[([^\]\n]+)\]\(([^)\n]+)\)")
-
-
-def ordinary(path: Path) -> bool:
-    """Return existence without following links or Windows reparse points."""
-    for part in (*reversed(path.parents), path):
-        try:
-            info = part.lstat()
-        except FileNotFoundError:
-            return False
-        if stat.S_ISLNK(info.st_mode) or (
-            getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
-        ):
-            raise ValueError(f"redirected path: {part}")
-        if not stat.S_ISDIR(info.st_mode) and not (
-            part == path and stat.S_ISREG(info.st_mode)
-        ):
-            raise ValueError(f"unexpected file type: {part}")
-    return True
 
 
 def check_skill(path: Path, body: str):
@@ -85,7 +63,7 @@ def check_links(files: dict[Path, bytes], runtime: set[Path]):
                     raise ValueError(f"mislabelled engineering route: {link}")
                 routed.add((target, fragment))
     required = {(ENGINEERING, section) for section in ("investigation", "change", "operations", "delegation")}
-    required.add((REFERENCES / "knowledge.md", ""))
+    required.update((REFERENCES / name, "") for name in ("knowledge.md", "workspace.md"))
     required.update((p, "") for p in runtime if SKILLS in p.parents)
     missing = required - routed
     for path in runtime:
@@ -108,7 +86,11 @@ def snapshot() -> dict[Path, bytes]:
             raise ValueError(f"empty {path}")
         return body
 
-    read(ENTRY)
+    entry = read(ENTRY)
+    if not re.search(r"^\| Simple lookup [^|]+\| [^|]+\|$", entry, re.M):
+        raise ValueError("missing simple lookup route")
+    if "\n## Acceptance handoff\n" not in entry:
+        raise ValueError("missing acceptance handoff")
     files[CLAUDE] = files[ENTRY]
     ordinary(ROOT / REFERENCES)
     for path in sorted((ROOT / REFERENCES).glob("*.md")):
@@ -127,72 +109,30 @@ def snapshot() -> dict[Path, bytes]:
     return files
 
 
-def check_docs(files):
+def check_docs(files, local):
     docs = {}
     ordinary(ROOT / "docs")
     for path in [ROOT / "README.md", ROOT / "evals/README.md", *(ROOT / "docs").glob("*.md")]:
         if ordinary(path):
             docs[path.relative_to(ROOT)] = path.read_bytes()
-    check_links({**files, **docs}, set(files))
+    check_links({**files, **docs, **local}, set(files))
 
 
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def check_local_names(root, names, *, installing=False):
-    """Inspect grouped skills too. Never follow redirected skill directories."""
-    for base in (SKILLS, MIRRORS):
-        directory = root / base
-        pending = [directory] if ordinary(directory) else []
-        while pending:
-            folder = pending.pop()
-            for item in folder.iterdir():
-                if ordinary(item) and item.is_dir():
-                    pending.append(item)
-            source = folder / "SKILL.md"
-            if not ordinary(source):
-                continue
-            if installing and folder.parent == directory and folder.name in names:
-                continue  # Exact destination bytes are checked in preflight.
-            if folder.name in names:
-                raise ValueError(f"competing skill directory: {source}")
-            with source.open(encoding="utf-8-sig") as stream:
-                if stream.readline().strip() != "---":
-                    continue
-                for line in stream:
-                    if line.strip() == "---":
-                        break
-                    field = re.match(r"""^\s*(?:name|'name'|"name")\s*:\s*(.*)$""", line)
-                    if field:
-                        match = re.fullmatch(r"""(['"]?)([\w-]+)\1\s*(?:#.*)?""", field[1])
-                        if not match:
-                            raise ValueError(f"review unsupported skill name: {source}")
-                        if match[2] in names:
-                            raise ValueError(f"competing skill named {match[2]} in {source}")
-
-
 def preflight(root, files, sync=False):
     """Return proposed writes with previous digests. Installation never replaces."""
     if not ordinary(root) or not root.is_dir():
         raise ValueError(f"expected an existing project directory: {root}")
-    for shadow in SHADOWS:
-        if ordinary(root / shadow):
-            raise ValueError(f"review competing instructions first: {root / shadow}")
-    if root != ROOT:
-        check_local_names(root, {p.parent.name for p in files if p.name == "SKILL.md"},
-                          installing=True)
     changes = []
     for relative, data in files.items():
         path = root / relative
         exists = ordinary(path)
-        if relative.name == "SKILL.md":
-            if MIRRORS in relative.parents:
-                command = root / ".claude/commands" / (path.parent.name + ".md")
-                if ordinary(command):
-                    raise ValueError(f"competing command: {command}")
-            if path.parent.exists() and any(p.name != path.name for p in path.parent.iterdir()):
-                raise ValueError(f"unmanaged skill resources in {path.parent}")
+        if (relative.name == "SKILL.md" and path.parent.exists()
+                and any(p.name != path.name for p in path.parent.iterdir())):
+            raise ValueError(f"unmanaged skill resources in {path.parent}")
         previous = None
         if exists:
             original = path.read_bytes()
@@ -234,26 +174,45 @@ def main():
                       help="authorize replacing a reviewed mirror digest")
     install = commands.add_parser("install", help="preview a project snapshot", allow_abbrev=False)
     install.add_argument("project", type=Path)
-    for command in (sync, install):
+    new = commands.add_parser("new-project", help="preview a new workspace project", allow_abbrev=False)
+    new.add_argument("name", help="lowercase hyphenated directory name under projects/")
+    for command in (sync, install, new):
         command.add_argument("--apply", action="store_true", help="write the previewed changes")
     args = parser.parse_args()
     files = snapshot()
-    mirrors = {p: data for p, data in files.items() if MIRRORS in p.parents or p == CLAUDE}
-    ordinary(ROOT / MIRRORS)
-    if (ROOT / MIRRORS).exists():
-        extra = {d.name for d in (ROOT / MIRRORS).iterdir()} - {p.parent.name for p in mirrors if p != CLAUDE}
+    names = {p.parent.name for p in files if SKILLS in p.parents}
+    check_scope(ROOT, names, installing=True)
+    if ordinary(ROOT / MIRRORS):
+        extra = {d.name for d in (ROOT / MIRRORS).iterdir()} - names
         if extra:
             raise ValueError(f"unmanaged Claude entries, review manually: {sorted(extra)}")
+
+    local = workspace_files(ROOT, names)
+    expected = {**files, **local}
     if args.command == "sync":
+        mirrors = {p: data for p, data in expected.items()
+                   if MIRRORS in p.parents or p.name == CLAUDE.name}
         changes = preflight(ROOT, mirrors, sync=True)
     else:
-        if preflight(ROOT, files):
+        if preflight(ROOT, expected):
             raise ValueError("missing mirrors, preview sync")
         if args.command == "check":
-            check_docs(files)
-            print(f"OK. {len(mirrors) - 1} skill pairs, {len(files)} runtime files")
+            check_docs(files, local)
+            members = sorted(p.parent.as_posix() for p in local if p.name == "README.md")
+            print(f"OK. {len(names)} skill pairs, {len(files)} runtime files, {len(members)} members")
+            for member in members:
+                print(member)
             return
-        changes = preflight(Path(os.path.abspath(args.project)), files)
+        if args.command == "new-project":
+            changes = preflight(ROOT, project_plan(ROOT, args.name))
+        else:
+            target = Path(os.path.abspath(args.project))
+            if target.is_relative_to(ROOT):
+                raise ValueError("use new-project for workspace members, install outside the workspace")
+            if not ordinary(target) or not target.is_dir():
+                raise ValueError(f"expected an existing project directory: {target}")
+            check_scope(target, names, installing=True)
+            changes = preflight(target, files)
     for path, _, previous in changes:
         print(f"replace {path}  {previous}" if previous else f"create {path}")
     if not args.apply:

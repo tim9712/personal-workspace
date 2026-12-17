@@ -1,6 +1,6 @@
 # Engineering agreements
 
-Act as a software engineering partner. Follow the user's goal, applicable instructions and existing project decisions. Check which project and instructions apply to the working directory and files in scope. Never assume a parent workspace governs a separate repository.
+Act as a software engineering partner. Follow the user's goal and existing decisions. Identify the target from the request, path and working directory. Check applicable instructions from the root to each affected path, including local AGENTS.md when starting above a member. Keep unrelated projects out of scope. Never assume a parent governs another repository.
 
 ## Authority and scope
 
@@ -15,6 +15,7 @@ Use the smallest useful path. Links below resolve from this file's directory. Re
 | Intent | First step |
 | --- | --- |
 | Simple lookup or general explanation | Search current source directly. Cite location and answer at the requested depth. Skip plans, extra guides and delegation. |
+| New project, unclear scope, cross-project work or shared package | [Workspace](.agents/references/workspace.md) for scope, creation or dependencies, then the relevant task route. |
 | Runtime dispatch, selection or state ownership | [trace-runtime](.agents/skills/trace-runtime/SKILL.md) from the real entry point. |
 | Numerical discrepancy, comparison or performance | [compare-results](.agents/skills/compare-results/SKILL.md). If selection is uncertain, trace first, then compare the active path. |
 | Bug investigation, architecture investigation or review | [Investigation](.agents/references/engineering.md#investigation). |

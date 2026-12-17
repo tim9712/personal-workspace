@@ -35,13 +35,15 @@ class AgentTests(unittest.TestCase):
         self.runtime = files(self.root)
         self.script = self.root / "tools/agent.py"
         self.script.parent.mkdir()
-        shutil.copyfile(SOURCE / "tools/agent.py", self.script)
+        for source in (SOURCE / "tools").glob("*.py"):
+            shutil.copyfile(source, self.script.parent / source.name)
 
     def cli(self, *args, status=0):
         result = subprocess.run([sys.executable, "-B", self.script, *args],
                                 cwd=self.cwd, capture_output=True)
         self.assertEqual(result.returncode, status, result.stdout + result.stderr)
         self.assertNotIn(b"Traceback", result.stderr)
+        return result
 
     def test_check_from_unrelated_directory_and_usage_error(self):
         before = files(self.cwd)
@@ -65,6 +67,9 @@ class AgentTests(unittest.TestCase):
             ("AGENTS.md", b"#operations", b"#absent"),
             ("AGENTS.md", b"#operations", b"#change"),
             ("AGENTS.md", operations, b"See the guide"),
+            ("AGENTS.md", b"Simple lookup", b"Unrelated"),
+            ("AGENTS.md", b"## Acceptance handoff", b"## Other"),
+            ("AGENTS.md", b"[Workspace](.agents/references/workspace.md)", b"See workspace"),
             ("AGENTS.md", b"trace-runtime/SKILL.md", b"verify-change/SKILL.md"),
         ):
             with self.subTest(old=old):
@@ -179,10 +184,7 @@ class AgentTests(unittest.TestCase):
                 self.assertEqual(files(self.project), {Path(path): b"local rules"})
                 target.unlink()
 
-    def test_install_refuses_redirected_parent(self):
-        outside = self.cwd / "outside"
-        outside.mkdir()
-        link = self.project / ".claude"
+    def redirect(self, link, outside):
         if os.name == "nt":
             subprocess.run(
                 ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
@@ -193,6 +195,12 @@ class AgentTests(unittest.TestCase):
             )
         else:
             link.symlink_to(outside, target_is_directory=True)
+
+    def test_install_refuses_redirected_parent(self):
+        outside = self.cwd / "outside"
+        outside.mkdir()
+        link = self.project / ".claude"
+        self.redirect(link, outside)
         self.cli("install", self.project, "--apply", status=1)
         self.assertEqual(list(outside.iterdir()), [])
         self.assertEqual(list(self.project.iterdir()), [link])
@@ -226,3 +234,83 @@ class AgentTests(unittest.TestCase):
                 self.cli("install", self.project, "--apply", status=1)
                 self.assertEqual(files(self.cwd), before)
                 skill.unlink()
+
+    def test_new_project_is_minimal_isolated_and_does_not_merge(self):
+        dest = self.root / "projects/parcel-demo"
+        args = ("new-project", "parcel-demo")
+        self.assertIn(b"3 changes", self.cli(*args).stdout)
+        self.assertFalse(dest.parent.exists())
+        self.cli(*args, "--apply")
+        self.assertEqual({p.name for p in dest.iterdir()}, {"AGENTS.md", "README.md", "CLAUDE.md"})
+        self.assertEqual((dest / "CLAUDE.md").read_bytes(), (dest / "AGENTS.md").read_bytes())
+        self.assertIn(b"projects/parcel-demo", self.cli("check").stdout)
+        self.assertIn(b"0 changes", self.cli("sync").stdout)
+        before = files(self.root)
+        self.cli(*args, "--apply", status=1)
+        self.cli("install", dest, "--apply", status=1)
+        self.cli("install", self.project, "--apply")
+        self.assertEqual(files(self.root), before)
+        self.assertEqual(files(self.project), self.runtime)
+
+    def test_new_project_rejects_escape_reserved_and_preexisting_names(self):
+        existing = self.root / "projects/local"
+        existing.mkdir(parents=True)
+        (existing / "AGENTS.md").write_bytes(b"Local rules")
+        (existing / "CLAUDE.md").write_bytes(b"Local rules")
+        (existing / "README.md").write_bytes(b"User data")
+        before = files(self.cwd)
+        for name in ("../escape", "x/y", "x\\y", "con", "lpt1", "local", str(self.cwd)):
+            with self.subTest(name=name):
+                self.cli("new-project", name, "--apply", status=1)
+                self.assertEqual(files(self.cwd), before)
+
+    def test_new_project_rejects_redirected_group(self):
+        self.redirect(self.root / "projects", self.project)
+        self.cli("new-project", "demo", "--apply", status=1)
+        self.assertEqual(list(self.project.iterdir()), [])
+
+    def test_member_mirror_requires_digest_and_preserves_siblings(self):
+        for name in ("alpha", "beta"):
+            self.cli("new-project", name, "--apply")
+        dest = self.root / "projects/alpha"
+        entry, mirror = dest / "AGENTS.md", dest / "CLAUDE.md"
+        old = hashlib.sha256(mirror.read_bytes()).hexdigest()
+        entry.write_bytes(entry.read_bytes() + b"\nLocal rule.\n")
+        (self.root / "projects/beta/CLAUDE.md").unlink()
+        before = files(self.root)
+        self.cli("check", status=1)
+        self.cli("sync", "--apply", status=1)
+        self.assertEqual(files(self.root), before)
+        self.cli("sync", "--apply", "--replace", old)
+        self.assertEqual(mirror.read_bytes(), entry.read_bytes())
+        self.cli("check")
+
+    def test_workspace_checks_member_policy_and_grouped_skill_names(self):
+        self.cli("new-project", "alpha", "--apply")
+        dest = self.root / "projects/alpha"
+        for path in [".git", "AGENTS.override.md", ".claude/commands/verify-change.md",
+                     ".agents/skills/group/local/SKILL.md", ".claude/skills/verify-change/SKILL.md"]:
+            with self.subTest(path=path):
+                target = dest / path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(b"---\n  name: trace-runtime\n  description: Local.\n---\nLocal.")
+                before = files(self.root)
+                self.cli("check", status=1)
+                self.cli("sync", "--apply", status=1)
+                self.assertEqual(files(self.root), before)
+                target.unlink()
+        self.cli("check")
+
+    def test_package_registration_and_member_links(self):
+        package = self.root / "packages/units"
+        package.mkdir(parents=True)
+        self.cli("check", status=1)
+        readme = package / "README.md"
+        readme.write_bytes(b"[missing](missing.md)")
+        self.cli("check", status=1)
+        readme.write_bytes(b"# Units\n")
+        self.assertIn(b"packages/units", self.cli("check").stdout)
+        (package / "AGENTS.md").write_bytes(b"Units only.\n")
+        self.cli("check", status=1)
+        self.cli("sync", "--apply")
+        self.cli("check")
