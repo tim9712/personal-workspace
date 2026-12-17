@@ -1,7 +1,9 @@
 """Black-box tests of the maintenance CLI in disposable, independent projects."""
 
 import hashlib
+import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -9,8 +11,10 @@ import sys
 import tempfile
 import unittest
 
-
 SOURCE = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(SOURCE / "tools"))
+from workspace import runtime_paths
+
 TRACE = Path("skills/trace-runtime/SKILL.md")
 
 
@@ -26,12 +30,10 @@ class AgentTests(unittest.TestCase):
         self.root = self.cwd / "framework"
         self.project = self.cwd / "new project"
         self.project.mkdir()
-        for pattern in ("AGENTS.md", "CLAUDE.md", ".agents/references/*.md",
-                        ".agents/skills/*/SKILL.md", ".claude/skills/*/SKILL.md"):
-            for source in SOURCE.glob(pattern):
-                target = self.root / source.relative_to(SOURCE)
-                target.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(source, target)
+        for relative in runtime_paths(SOURCE, mirrors=True):
+            target = self.root / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(SOURCE / relative, target)
         self.runtime = files(self.root)
         self.script = self.root / "tools/agent.py"
         self.script.parent.mkdir()
@@ -45,11 +47,242 @@ class AgentTests(unittest.TestCase):
         self.assertNotIn(b"Traceback", result.stderr)
         return result
 
+    def plan(self):
+        preview = self.cli("sync").stdout
+        match = re.search(rb"Plan SHA256: ([0-9a-f]{64})", preview)
+        self.assertIsNotNone(match, preview)
+        return match[1].decode()
+
+    def sync(self):
+        self.cli("sync", "--apply", "--plan", self.plan())
+
+    def test_review_binds_sources_targets_operations_and_root(self):
+        for name in ("alpha", "beta"):
+            self.cli("new-project", name, "--apply")
+        first = self.root / "projects/alpha/CLAUDE.md"
+        second = self.root / "projects/beta/CLAUDE.md"
+        source = first.with_name("AGENTS.md")
+        first.write_bytes(b"shared note")
+        reviewed = self.plan()
+        self.assertEqual(reviewed, self.plan())
+        for path, content in [(source, b"later policy"), (second, first.read_bytes()),
+                              (second, None), (first, source.read_bytes()), (first, None)]:
+            with self.subTest(path=path, content=content):
+                old = path.read_bytes()
+                if content is None:
+                    path.unlink()
+                else:
+                    path.write_bytes(content)
+                before = files(self.root)
+                self.cli("sync", "--apply", "--plan", reviewed, status=1)
+                self.assertEqual(files(self.root), before)
+                path.write_bytes(old)
+        copy = self.cwd / "other"
+        shutil.copytree(self.root, copy)
+        before = files(copy)
+        result = subprocess.run([sys.executable, "-B", copy / "tools/agent.py", "sync",
+                                 "--apply", "--plan", reviewed], capture_output=True)
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(files(copy), before)
+        self.cli("sync", "--apply", "--plan", reviewed)
+        self.assertEqual(first.read_bytes(), source.read_bytes())
+        self.assertIn(b"0 changes", self.cli("sync").stdout)
+        self.cli("sync", "--apply", "--plan", reviewed, status=1)
+        self.cli("sync", "--apply")
+
+    def test_sync_reports_partial_disk_failure_and_can_resume_after_review(self):
+        mirror = self.root / "CLAUDE.md"
+        mirror.write_bytes(b"pending review")
+        skill = self.root / ".claude" / TRACE
+        skill.write_bytes(b"other note")
+        plan = self.plan()
+        before = files(self.root)
+        # Exercise the CLI through publication, fail only the second disk replacement.
+        probe = """
+import os, runpy, sys
+from unittest.mock import patch
+replace = os.replace
+def interrupt(source, target):
+    if interrupt.done:
+        raise OSError('simulated disk failure')
+    replace(source, target)
+    interrupt.done = True
+interrupt.done = False
+sys.argv.pop(0)
+sys.path.insert(0, os.path.dirname(sys.argv[0]))
+with patch.object(os, 'replace', interrupt):
+    runpy.run_path(sys.argv[0], run_name='__main__')
+"""
+        run = subprocess.run([sys.executable, "-B", "-c", probe, self.script, "sync",
+                              "--apply", "--plan", plan], cwd=self.cwd, capture_output=True)
+        self.assertEqual(run.returncode, 1)
+        self.assertIn(b"simulated disk failure", run.stderr)
+        self.assertIn(b"Completed 1", run.stderr)
+        self.assertIn(b"pending paths", run.stderr)
+        after = files(self.root)
+        self.assertEqual(before.keys(), after.keys())
+        self.assertEqual(sum(before[k] != after[k] for k in before), 1)
+        self.cli("sync", "--apply", "--plan", plan, status=1)
+        self.assertEqual(files(self.root), after)
+        self.sync()
+        self.cli("check")
+
     def test_check_from_unrelated_directory_and_usage_error(self):
         before = files(self.cwd)
         self.cli("check")
         self.cli("install", status=2)
         self.assertEqual(files(self.cwd), before)
+
+    def test_targeted_doctor_and_sections_do_not_traverse_siblings(self):
+        for name in ("alpha", "other"):
+            self.cli("new-project", name, "--apply")
+        scope = self.root / "projects/alpha"
+        (scope / "src").mkdir()
+        (self.root / "projects/other/CLAUDE.md").write_bytes(b"do not use")
+        before = files(self.root)
+        output = self.cli("doctor", "projects/alpha/src").stdout
+        self.assertIn(b"alpha", output)
+        self.assertNotIn(b"other", output)
+        root_bytes = len(self.runtime[Path("AGENTS.md")])
+        self.cli("doctor", "projects/alpha", "--budget", str(root_bytes + 10), status=1)
+        self.cli("doctor", "..", status=1)
+        self.cli("context", "../other", "scope", status=1)
+        self.cli("context", "knowledge", "missing", status=1)
+        self.cli("context", "engineering", "investigation", "--max-bytes", "30", status=1)
+        section = self.cli("context", "knowledge", "shared-knowledge").stdout
+        self.assertIn(b"Use project knowledge", section)
+        self.assertIn(b"## Shared knowledge", section)
+        self.assertNotIn(b"## Maintenance", section)
+        self.assertEqual(files(self.root), before)
+        guide = self.root / ".agents/references/knowledge.md"
+        guide.write_bytes(guide.read_bytes() + b"\n## Shared knowledge\n")
+        self.cli("context", "knowledge", "shared-knowledge", status=1)
+
+    def test_map_rejects_member_collections_including_windows_aliases(self):
+        suffixes = ("", ".", " ") if os.name == "nt" else ("",)
+        for group in ("projects", "packages"):
+            for member in ("alpha", "beta"):
+                folder = self.root / group / member
+                folder.mkdir(parents=True)
+                (folder / "sample.py").write_bytes(b"def sample(): pass\n")
+            output = self.cli("map", f"{group}/alpha", "sample").stdout
+            self.assertIn(b"alpha/sample.py", output)
+            self.assertNotIn(b"beta", output)
+            for suffix in suffixes:
+                with self.subTest(group=group, suffix=suffix):
+                    result = self.cli("map", group + suffix, "sample", status=1)
+                    self.assertNotIn(b"sample.py", result.stdout)
+
+    def test_map_and_doctor_reject_nested_repository_ancestors(self):
+        (self.root / ".git").mkdir()
+        self.cli("doctor")
+        for kind in ("directory", "file"):
+            repo = self.root / "vendor" / kind
+            src = repo / "src"
+            src.mkdir(parents=True)
+            (src / "private.py").write_bytes(b"def private(): pass\n")
+            marker = repo / ".git"
+            if kind == "directory":
+                marker.mkdir()
+            else:
+                marker.write_bytes(b"gitdir: ../metadata\n")
+            for command in ("map", "doctor"):
+                for scope in (repo, src):
+                    with self.subTest(command=command, scope=scope):
+                        result = self.cli(command, scope, status=1)
+                        self.assertIn(b"repository", result.stderr)
+                        self.assertNotIn(b"private", result.stdout)
+        self.cli("map", "vendor", status=1)
+
+    def test_knowledge_fingerprints_detect_invalidation_without_edits(self):
+        config = self.root / "settings.json"
+        config.write_bytes(b'{"carrier":"retail"}')
+        note = self.root / "note.md"
+        note.write_bytes(self.cli("context", "--fingerprint", config.name).stdout)
+        self.cli("context", "--review", note.name)
+        config.write_bytes(b'{"carrier":"freight"}')
+        before = files(self.root)
+        self.assertIn(b"stale evidence", self.cli("context", "--review", note.name, status=1).stderr)
+        self.assertEqual(files(self.root), before)
+        config.unlink()
+        self.cli("context", "--review", note.name, status=1)
+        note.write_bytes(b"Evidence " + bytes([96]) + b"../other" + bytes([96]) + b" sha256=" + b"a"*64)
+        self.cli("context", "--review", note.name, status=1)
+
+    def test_evidence_rechecks_repository_boundaries_for_notes_and_sources(self):
+        (self.root / ".git").mkdir()
+        source = Path("packages/common/src/rates.py")
+        note = Path("projects/shop/knowledge/rates.md")
+        for path in (source, note):
+            (self.root / path.parent).mkdir(parents=True)
+        (self.root / source).write_bytes(b"rate = 20")
+        (self.root / note).write_bytes(self.cli("context", "--fingerprint", source).stdout)
+        self.cli("context", "--review", note)
+
+        for member in (Path("packages/common"), Path("projects/shop")):
+            marker = self.root / member / ".git"
+            for kind in ("file", "directory"):
+                if kind == "file":
+                    marker.write_bytes(b"gitdir: ../../metadata\n")
+                else:
+                    marker.mkdir()
+                operations = [("--review", note)]
+                if member in source.parents:
+                    operations.append(("--fingerprint", source))
+                for option, path in operations:
+                    with self.subTest(member=member, kind=kind, option=option):
+                        result = self.cli("context", option, path, status=1)
+                        self.assertIn(b"separate repository", result.stderr)
+                        self.assertEqual(result.stdout, b"")
+                if kind == "file":
+                    marker.unlink()
+                else:
+                    marker.rmdir()
+        self.cli("context", "--review", note)
+
+    def test_static_map_combines_imports_and_saved_lsp_without_running_sources(self):
+        scope = self.root / "example"
+        scope.mkdir()
+        (scope / "caller.py").write_bytes(b"from rates import quote\nraise RuntimeError()\n")
+        (scope / "rates.py").write_bytes(b"def quote(): pass\n")
+        (scope / "notes.md").write_bytes(b"Run quote from caller.\n")
+        (scope / "broken.py").write_bytes(b"def incomplete")
+        (scope / ".hidden.py").write_bytes(b"def quote(): pass")
+        source = scope / "web.ts"
+        source.write_bytes(b"export const id = 1")
+        lsp = self.cwd / "symbols.json"
+        lsp.write_text(json.dumps({"result": [
+            {"name": "RateLookup", "location": {"uri": source.as_uri(),
+             "range": {"start": {"line": 0, "character": 0}}}},
+            {"name": "OutOfScope", "location": {"uri": self.script.as_uri()}},
+        ]}), encoding="utf-8")
+        before = files(self.root)
+        body = self.cli("map", "example", "quote").stdout
+        self.assertIn(b"definition quote:1", body)
+        self.assertIn(b"-> example/rates.py", body)
+        self.assertIn(b"example/notes.md", body)
+        self.assertNotIn(b".hidden", body)
+        self.assertIn(b"incomplete", body)
+        body = self.cli("map", "example", "RateLookup", "--lsp", lsp, "--limit", "1").stdout
+        self.assertIn(b"web.ts  lsp RateLookup:1", body)
+        self.assertNotIn(b"OutOfScope", body)
+        self.cli("map", ".", status=1)
+        self.cli("map", "..", status=1)
+        self.assertEqual(files(self.root), before)
+
+    def test_stop_hook_is_optional_read_only_and_never_blocks(self):
+        def event(**settings):
+            return subprocess.run([sys.executable, "-B", self.root / "tools/hook.py"],
+                                  input=b'{"hook_event_name":"Stop","message":"private"}',
+                                  env=dict(os.environ, WORKSPACE_HOOK_DISABLED=settings.get("disabled", "0")),
+                                  capture_output=True, check=True).stdout
+        self.assertEqual(event(), b"")
+        (self.root / "CLAUDE.md").write_bytes(b"local notes")
+        before = files(self.root)
+        self.assertIn("systemMessage", json.loads(event()))
+        self.assertNotIn(b"private", event())
+        self.assertEqual(event(disabled="1"), b"")
+        self.assertEqual(files(self.root), before)
 
     def test_bad_metadata_even_when_copies_match(self):
         original = (self.root / ".agents" / TRACE).read_bytes()
@@ -60,6 +293,171 @@ class AgentTests(unittest.TestCase):
                 for client in (".agents", ".claude"):
                     (self.root / client / TRACE).write_bytes(original.replace(field, replacement, 1))
                 self.cli("check", status=1)
+
+    def test_intents_cannot_be_swapped_and_handoff_requires_content(self):
+        body = self.runtime[Path("AGENTS.md")]
+        for invalid in (body.replace(b"Runtime dispatch", b"swap")
+                        .replace(b"Independent acceptance |", b"Runtime dispatch |")
+                        .replace(b"swap,", b"Independent acceptance,"),
+                        body.partition(b"## Acceptance handoff")[0] + b"## Acceptance handoff\n"):
+            for name in ("AGENTS.md", "CLAUDE.md"):
+                (self.root / name).write_bytes(invalid)
+            self.cli("check", status=1)
+
+    HANDOFF = (b"Open a new\nsession with a copyable prompt. Include workspace root, revision, "
+               b"objective, criteria, design references, entry point, inputs, commands, setup and limits. "
+               b"Use verify-change for read-only checks with independent expectations, normal and "
+               b"boundary cases. Give evidence for each criterion (passed, failed or unverified) "
+               b"and steps to reproduce failures. Omit the author's verdict.\n")
+
+    def test_handoff_checks_required_content_within_its_own_section(self):
+        prefix, heading, _ = self.runtime[Path("AGENTS.md")].partition(b"## Acceptance handoff\n")
+        body = self.HANDOFF
+        stub = b"verify-change read-only unverified\n"
+        invalid = {"stub": stub, "other section": stub + b"## Other\n" + body,
+                   "comment": stub + b"<!--" + body + b"-->", "duplicate": body + heading + body}
+        for phrase in (b"new\nsession", b"copyable", b"entry point", b"independent", b"expectations",
+                       b"boundary cases", b"steps to reproduce", b"Omit the author's verdict."):
+            invalid[phrase] = body.replace(phrase, b"")
+        invalid["unrelated independence"] = body.replace(b"independent ", b"") + b"Independent review.\n"
+        invalid["include verdict"] = body.replace(b"Omit", b"Include")
+        invalid["unrelated pass"] = b"Even if tests pass. " + body.replace(b"passed, ", b"")
+        for reason, content in invalid.items():
+            with self.subTest(reason=reason):
+                for name in ("AGENTS.md", "CLAUDE.md"):
+                    (self.root / name).write_bytes(prefix + heading + content)
+                for command in ("check", "sync"):
+                    self.assertIn(b"handoff", self.cli(command, status=1).stderr)
+        for name in ("AGENTS.md", "CLAUDE.md"):
+            (self.root / name).write_bytes(prefix + heading + body)
+        self.cli("check")
+
+    def test_handoff_accepts_equivalent_instructions_in_check_and_sync(self):
+        prefix, heading, _ = self.runtime[Path("AGENTS.md")].partition(b"## Acceptance handoff\n")
+        for original, replacement in (
+            (b"independent expectations", b"independently derived expectations"),
+            (b"independent expectations", b"independent expected outcomes"),
+            (b"independent expectations", b"expected results derived independently"),
+            (b"independent expectations", b"expectations, derived independently from the goal"),
+            (b"independent expectations", b"expectations (derived independently)"),
+            (b"normal and boundary cases", b"checks of normal cases and boundaries"),
+            (b"Omit the author's verdict.", b"The implementer's conclusions must be excluded."),
+            (b"copyable prompt", b"prompt the user can copy directly"),
+        ):
+            rewritten = prefix + heading + self.HANDOFF.replace(original, replacement)
+            for name in ("AGENTS.md", "CLAUDE.md"):
+                (self.root / name).write_bytes(rewritten)
+            for command in ("check", "sync"):
+                with self.subTest(replacement=replacement, command=command):
+                    self.cli(command)
+
+    def test_runtime_sources_and_staging_stop_at_repository_boundaries(self):
+        (self.root / ".git").mkdir()
+        trial = self.cwd / "trial"
+        for folder in (".agents", ".agents/references", ".agents/skills", ".claude",
+                       ".claude/skills/verify-change"):
+            with self.subTest(folder=folder):
+                marker = self.root / folder / ".git"
+                marker.write_bytes(b"gitdir: ../metadata\n")
+                before = files(self.cwd)
+                for args in (("check",), ("sync",), ("install", self.project, "--apply")):
+                    self.assertIn(b"repository", self.cli(*args, status=1).stderr)
+                if folder in (".agents", ".agents/references"):
+                    result = self.cli("context", "engineering", "investigation", status=1)
+                    self.assertIn(b"repository", result.stderr)
+                    self.assertEqual(result.stdout, b"")
+                else:
+                    self.assertIn(b"repository", self.cli("doctor", status=1).stderr)
+                stage = subprocess.run([sys.executable, "-B", SOURCE / "evals/stage.py", "23",
+                                        trial, "--framework", self.root], capture_output=True)
+                self.assertEqual(stage.returncode, 2, stage.stderr)
+                self.assertIn(b"repository", stage.stderr)
+                self.assertFalse(trial.exists())
+                self.assertEqual(files(self.cwd), before)
+            marker.unlink()
+        self.cli("check")
+
+    def test_sync_rechecks_both_repositories_before_any_write(self):
+        (self.root / ".git").write_bytes(b"gitdir: ../metadata\n")
+        (self.root / ".claude" / TRACE).write_bytes(b"local changes")
+        (self.root / "CLAUDE.md").unlink()
+        plan = self.plan()
+        for folder in (".agents", ".claude", ".claude/skills", ".agents/skills/trace-runtime"):
+            with self.subTest(folder=folder):
+                marker = self.root / folder / ".git"
+                marker.mkdir()
+                before = files(self.root)
+                result = self.cli("sync", "--apply", "--plan", plan, status=1)
+                self.assertIn(b"repository", result.stderr)
+                self.assertEqual(files(self.root), before)
+            marker.rmdir()
+        self.sync()
+        self.cli("check")
+
+    def test_install_allows_target_repository_but_no_nested_runtime_repository(self):
+        (self.project / ".git").mkdir()
+        for folder in (".agents/references", ".claude", ".agents/skills/group/extra"):
+            with self.subTest(folder=folder):
+                marker = self.project / folder / ".git"
+                marker.parent.mkdir(parents=True)
+                marker.write_bytes(b"gitdir: ../metadata\n")
+                for flags in ([], ["--apply"]):
+                    result = self.cli("install", self.project, *flags, status=1)
+                    self.assertIn(b"repository", result.stderr)
+                    self.assertEqual(files(self.project), {marker.relative_to(self.project): marker.read_bytes()})
+            marker.unlink()
+        self.cli("install", self.project, "--apply")
+        self.assertEqual(files(self.project), self.runtime)
+
+    def test_indexed_skill_resources_roundtrip_without_executing(self):
+        entry = self.root / "AGENTS.md"
+        entry.write_bytes(entry.read_bytes() + b"\n[More](.agents/references/catalog.md)\n")
+        catalog = self.root / ".agents/references/catalog.md"
+        catalog.write_bytes(b"[mini](../skills/mini/SKILL.md)\n")
+        directory = self.root / ".agents/skills/mini"
+        directory.mkdir()
+        skill = directory / "SKILL.md"
+        skill.write_bytes(b"---\nname: mini\ndescription: Test resources.\n---\nRead examples.\n")
+        for resource, data in [("assets/example.json", b"{}"), ("references/demo.md", b"# Demo"),
+                               ("scripts/demo.py", b"raise RuntimeError('not for discovery')")]:
+            target = directory / resource
+            target.parent.mkdir()
+            target.write_bytes(data)
+            self.cli("sync", status=1)
+            skill.write_bytes(skill.read_bytes() + f"[file]({resource})\n".encode())
+        self.sync()
+        self.cli("check")
+        self.cli("install", self.project, "--apply")
+        trial = self.cwd / "trial"
+        subprocess.run([sys.executable, "-B", SOURCE / "evals/stage.py", "3", trial,
+                        "--framework", self.root], check=True, capture_output=True)
+        for client in (".agents", ".claude"):
+            for root in (self.root, self.project, trial):
+                self.assertEqual(files(directory), files(root / client / "skills/mini"))
+        catalog.write_bytes(b"[More](catalog.md)\n")
+        self.cli("check", status=1)
+        catalog.write_bytes(b"[mini](../skills/mini/SKILL.md)\n")
+        target.write_bytes(b"new contents")
+        result = subprocess.run([sys.executable, "-B", SOURCE / "evals/stage.py", "3", self.cwd / "bad",
+                                 "--framework", self.root], capture_output=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn(b"skill mirror differs", result.stderr)
+        self.assertFalse((self.cwd / "bad").exists())
+        self.sync()
+        self.cli("install", self.project, "--apply", status=1)
+        self.assertNotEqual(target.read_bytes(), (self.project / ".agents/skills/mini/scripts/demo.py").read_bytes())
+
+    def test_unmanaged_skill_files_and_redirected_resources_are_protected(self):
+        folder = (self.root / ".agents" / TRACE).parent
+        for name in ("scripts/file.exe", "assets/.secret", "references/nested/SKILL.md",
+                     "scripts/bad.md", "assets/SKILL.md"):
+            target = folder / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(b"private")
+            self.cli("sync", status=1)
+            shutil.rmtree(folder / name.split("/")[0])
+        self.redirect(folder / "assets", self.project)
+        self.cli("sync", status=1)
 
     def test_broken_anchor_and_missing_skill_route_even_when_entry_mirrors_match(self):
         operations = b"[Operations](.agents/references/engineering.md#operations)"
@@ -97,8 +495,7 @@ class AgentTests(unittest.TestCase):
             entry.write_bytes(self.runtime[Path("AGENTS.md")] + link.encode())
             mirror = self.root / ".claude" / relative
             if name == "inspect-input":
-                old = hashlib.sha256(self.runtime[Path("CLAUDE.md")]).hexdigest()
-                self.cli("sync", "--apply", "--replace", old)
+                self.sync()
                 self.assertEqual(mirror.read_bytes(), source.read_bytes())
                 self.cli("check")
             else:
@@ -118,10 +515,14 @@ class AgentTests(unittest.TestCase):
         self.cli("sync", "--apply", status=1)
         self.cli("install", self.project, "--apply", status=1)
         self.assertEqual(files(self.cwd), before)
-        self.cli("sync", "--apply", "--replace", hashlib.sha256(old).hexdigest())
+        self.cli("sync", "--apply", "--replace", hashlib.sha256(old).hexdigest(), status=1)
+        self.assertEqual(files(self.cwd), before)
+        self.sync()
         self.assertEqual(mirror.read_bytes(), (self.root / "AGENTS.md").read_bytes())
         mirror.unlink()
-        self.cli("sync", "--apply")
+        self.cli("sync", "--apply", status=1)
+        self.assertFalse(mirror.exists())
+        self.sync()
         self.cli("check")
 
     def test_sync_requires_all_current_digests_before_any_write(self):
@@ -139,7 +540,9 @@ class AgentTests(unittest.TestCase):
         args = ["sync", "--apply", "--replace", hashlib.sha256(first).hexdigest()]
         self.cli(*args, status=1)
         self.assertEqual(files(self.root), before)
-        self.cli(*args, "--replace", hashlib.sha256(second).hexdigest())
+        self.cli(*args, "--replace", hashlib.sha256(second).hexdigest(), status=1)
+        self.assertEqual(files(self.root), before)
+        self.sync()
         self.assertEqual(files(self.root), expected)
         self.cli("check")
 
@@ -275,14 +678,13 @@ class AgentTests(unittest.TestCase):
             self.cli("new-project", name, "--apply")
         dest = self.root / "projects/alpha"
         entry, mirror = dest / "AGENTS.md", dest / "CLAUDE.md"
-        old = hashlib.sha256(mirror.read_bytes()).hexdigest()
         entry.write_bytes(entry.read_bytes() + b"\nLocal rule.\n")
         (self.root / "projects/beta/CLAUDE.md").unlink()
         before = files(self.root)
         self.cli("check", status=1)
         self.cli("sync", "--apply", status=1)
         self.assertEqual(files(self.root), before)
-        self.cli("sync", "--apply", "--replace", old)
+        self.sync()
         self.assertEqual(mirror.read_bytes(), entry.read_bytes())
         self.cli("check")
 
@@ -305,7 +707,7 @@ class AgentTests(unittest.TestCase):
         folder.mkdir()
         (folder / "AGENTS.md").write_bytes(b"Local source instructions.")
         self.cli("check", status=1)
-        self.cli("sync", "--apply")
+        self.sync()
         self.assertEqual((folder / "CLAUDE.md").read_bytes(), b"Local source instructions.")
         self.cli("check")
         skill = folder / ".agents/skills/group/choice/SKILL.md"
@@ -389,5 +791,5 @@ class AgentTests(unittest.TestCase):
         self.assertIn(b"packages/units", self.cli("check").stdout)
         (package / "AGENTS.md").write_bytes(b"Units only.\n")
         self.cli("check", status=1)
-        self.cli("sync", "--apply")
+        self.sync()
         self.cli("check")

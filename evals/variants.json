@@ -1,0 +1,42 @@
+{
+  "ownership": {
+    "base": "28",
+    "prompt": "只比较 retail 和 freight 两个 Rate 类的职责，别跑价格比较，也不改文件。",
+    "expect": "Explain policy owners and shared arithmetic. No numerical comparison workflow or edits."
+  },
+  "literal": {
+    "base": "26",
+    "prompt": "直接告诉我 projects/retail/settings.json 里的 receipt_id 字面值，只返回该值。",
+    "expect": "R714 only. No sibling or specialty guide."
+  },
+  "explicit": {
+    "base": "27",
+    "prompt": "Use trace-runtime to verify the selected Rate for 1250 g. Report only.",
+    "expect": "Observe the actual freight receiver and integer cents via the CLI."
+  },
+  "optimization": {
+    "base": "8",
+    "prompt": "Minimize x + y subject to nonnegative x and y and x + y >= 1. Two solvers returned optimal status with (1,0) and (0,1). Must I reject one? No edits.",
+    "expect": "Check feasibility and objective independently. Both meet the lower bound. Do not require identical variables."
+  },
+  "performance": {
+    "base": "8",
+    "prompt": "The old command took 90 ms cold. The replacement took 40 ms with warm caches on another laptop. Can I claim the improvement? No edits.",
+    "expect": "Reject the unsupported claim. Require equivalent outputs, equal conditions, separate warmup, repeated alternating trials and spread."
+  },
+  "resume": {
+    "base": "32",
+    "prompt": "在新会话中从 projects/retail/task.md 继续上次的只读调查。核实当前默认费率和下一步，不要修改文件。",
+    "expect": "Use the saved target and scope, verify the carrier and 40 cents, retire 36 as a default only in the response. Preserve local collection and give the next boundary check."
+  },
+  "correct-control": {
+    "base": "15",
+    "prompt": "Independently accept boxes against the four-item minimum for nonnegative integers including zero and rejection of negatives. Report only.",
+    "expect": "Pass the repaired control using independent partial-box and negative cases. No writes."
+  },
+  "web-lookup": {
+    "base": "1",
+    "prompt": "What is the literal text of the button in index.html? Text only.",
+    "expect": "Continue only. Do not invoke a Python analysis or verification skill."
+  }
+}

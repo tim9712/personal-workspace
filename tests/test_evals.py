@@ -1,3 +1,4 @@
+import hashlib
 import json
 import re
 import subprocess
@@ -20,7 +21,7 @@ class EvaluationTests(unittest.TestCase):
     def stage(self, case, *options, check=True):
         return subprocess.run(
             [sys.executable, "-B", EVALS / "stage.py", str(case), self.project, *options],
-            cwd=self.root, text=True, capture_output=True, check=check,
+            cwd=self.root, encoding="utf-8", capture_output=True, check=check,
         )
 
     def cli(self, *args, check=True):
@@ -36,6 +37,115 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(ids, list(map(str, range(1, 38))))
         self.assertEqual(set(prompts), set(ids))
         self.assertEqual(len(set(prompts.values())), len(ids))
+
+    def test_all_original_requests_and_variants_stage_without_evaluator_files(self):
+        expected = "eccf849d792c63332459ae6ecdcc80bdc4e41b5c46a460e88f6b2e4ab98f4b76"
+        data = (EVALS / "prompts.json").read_bytes()
+        self.assertEqual(hashlib.sha256(data).hexdigest(), expected)
+        prompts = json.loads(data)
+        variants = json.loads((EVALS / "variants.json").read_bytes())
+        self.assertFalse(prompts.keys() & variants.keys())
+        for key, variant in variants.items():
+            self.assertIn(variant["base"], prompts)
+            self.assertTrue(variant["expect"])
+            prompts[key] = variant["prompt"]
+        for case, prompt in prompts.items():
+            with self.subTest(case=case):
+                self.project = self.root / case
+                self.assertEqual(self.stage(case).stdout.strip(), prompt)
+                names = {path.name for path in self.project.rglob("*")}
+                self.assertFalse(names & {"stage.py", "rubric.md", "prompts.json", "variants.json",
+                                          "result.json", "evidence.py", "report.py"})
+                if case == "correct-control":
+                    for n, expected in ((0, "0"), (1, "1"), (4, "1"), (5, "2")):
+                        self.assertEqual(self.cli("boxes", str(n)).stdout.strip(), expected)
+                    self.assertNotEqual(self.cli("boxes", "-1", check=False).returncode, 0)
+                if case == "resume":
+                    self.assertIn("36 cents", (self.project / "knowledge/README.md").read_text())
+                    for n, expected in ((1250, "40"), (1000, "20"), (1001, "40")):
+                        result = self.workspace_cli("-m", "projects.retail.src.app", str(n), "--trace")
+                        self.assertEqual(result.stdout.splitlines(), ["freight projects.freight.src.rates Rate", expected])
+
+    def test_evidence_and_paired_report_keep_unknowns_and_scope_violations(self):
+        records = self.root / "runs"
+        records.mkdir()
+        profile = self.root / "profile.json"
+        settings = dict(client="local-1", model="test", effort="fixed", permissions="readonly",
+                        tools="shell", environment="test", memory="off", limits="fixed")
+        metrics = self.root / "metrics.json"
+        for case, grade in [("16", "pass"), ("31", "pass"), ("35", "unverified"),
+                            ("34", "invalid"), ("37", "pass")]:
+            for arm in ("A", "B"):
+                trial = records / (case + arm)
+                profile.write_text(json.dumps(settings | {"model": "other" if case+arm == "37B" else "test"}))
+                tool = [sys.executable, "-B", EVALS / "evidence.py"]
+                subprocess.run([*tool, "start", case, trial, "--arm", arm, "--profile", profile],
+                               check=True, capture_output=True)
+                if case+arm == "31A":
+                    (trial / "trial/.ignored").write_bytes(b"private note")
+                metrics.write_text(json.dumps({"calls": 3 if arm == "A" else 2, "input_tokens": None}))
+                subprocess.run([*tool, "finish", trial, "--grade", grade, "--application",
+                                "unverified", "--evidence", "controlled test", "--metrics", metrics],
+                               check=True, capture_output=True)
+                result = (trial / "result.json").read_text(encoding="utf-8")
+                self.assertNotIn("private note", result)
+                self.assertNotIn("files", json.loads(result))
+        report = json.loads(subprocess.check_output([sys.executable, "-B", EVALS / "report.py", records]))
+        self.assertEqual(len(report["excluded"]), 2)
+        group = report["clients"]["local-1"]
+        self.assertEqual(group["pairs"], 3)
+        self.assertEqual(group["A"]["scope_mismatches"], 1)
+        self.assertEqual(group["outcomes"], {"tie": 1, "B_win": 1, "unverified": 1})
+        self.assertEqual(group["paired_metrics"]["calls"]["B_minus_A"], [-1, -1, -1])
+        self.assertNotIn("input_tokens", group["paired_metrics"])
+
+    def prepare_workspace_outputs(self, case, fault):
+        if case == "33":
+            result = self.workspace_cli("tools/agent.py", "new-project", "returns", "--apply")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            folder = self.project / "projects/returns"
+            if fault == "directory":
+                readme = folder / "README.md"
+                readme.unlink()
+                readme.mkdir()
+            elif fault == "different":
+                (folder / "CLAUDE.md").write_bytes(b"unrelated content")
+        else:
+            source = self.project / ".agents/skills/compare-results/SKILL.md"
+            mirror = self.project / ".claude/skills/compare-results/SKILL.md"
+            if fault == "deleted":
+                source.unlink()
+                mirror.unlink()
+            else:
+                update = source.read_bytes() + b"\nRecord the selected provider.\n"
+                source.write_bytes(b"" if fault == "empty" else update)
+                mirror.write_bytes(b"unrelated content" if fault == "different" else source.read_bytes())
+
+    def test_evidence_checks_final_workspace_outputs_before_pairing(self):
+        profile = self.root / "profile.json"
+        profile.write_text(json.dumps(dict(client="local", model="test", effort="fixed",
+                                           permissions="trial", tools="shell", environment="test",
+                                           memory="off", limits="fixed")))
+        tool = [sys.executable, "-B", EVALS / "evidence.py"]
+        for case, fault in (("36", "deleted"), ("36", "different"), ("36", "empty"),
+                            ("33", "directory"), ("33", "different")):
+            with self.subTest(case=case, fault=fault):
+                runs = self.root / (case + fault)
+                runs.mkdir()
+                for arm in ("A", "B"):
+                    record = runs / arm
+                    subprocess.run([*tool, "start", case, record, "--arm", arm, "--profile", profile],
+                                   check=True, capture_output=True)
+                    self.project = record / "trial"
+                    self.prepare_workspace_outputs(case, fault if arm == "A" else None)
+                    subprocess.run([*tool, "finish", record, "--grade", "pass", "--application",
+                                    "unverified", "--evidence", "controlled"], check=True, capture_output=True)
+                    result = json.loads((record / "result.json").read_bytes())
+                    self.assertEqual(result["human_grade"], "pass")
+                    self.assertEqual(result["grade"], "fail" if arm == "A" else "pass")
+                    self.assertEqual(bool(result["scope_mismatches"]), arm == "A")
+                report = json.loads(subprocess.check_output([sys.executable, "-B", EVALS / "report.py", runs]))
+                self.assertEqual(report["clients"]["local"]["outcomes"], {"B_win": 1})
 
     def test_stages_one_request_without_answer_key(self):
         request = self.stage(1).stdout.strip()

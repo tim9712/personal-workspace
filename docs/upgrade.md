@@ -1,5 +1,125 @@
 # Workspace migration record
 
+## V3 design and migration
+
+The V2.1 base is `990d0e35bef4e45b4cd9836a3fca754c96967635`. The user
+approved retiring per-file replacement digests and implementing all five
+work packages with minimal daily overhead. Keep the clients' execution
+loops, three independent procedures, short entry, local knowledge ownership,
+read-only independent acceptance and explicit approval of shared evolution.
+The [Chinese guide](guide.zh-CN.md) is the daily entry for the developer.
+
+- **P0**. Two mirrors with identical old bytes could share one authorization.
+  A changed source could also be written without a matching preview.
+  Synchronization now hashes a deterministic UTF-8 JSON array containing
+  `sync-v1`, the normalized absolute root and sorted relative path, action,
+  old SHA-256 or null, and new SHA-256 entries. Migrate callers to the
+  reviewed command printed by `sync`. Old arguments fail before writing.
+  Stale plans, changed targets, cross-checkout reuse and unapproved creates
+  fail before the first write. A digest checks equality, not consent.
+  Keep one writer. Partial I/O failures report completed and pending paths.
+- **P1a**. Freeze the 37 original prompts and their fixture contracts.
+  Keep additional cases separate. The [offline process](../evals/README.md)
+  separates application outcome, agent grade, invalid trials and missing
+  observations. Evaluation files never ship in a portable installation.
+- **P1b**. Bind the key intent rows to their first links and require actual
+  acceptance content. Distinguish design review from output comparison.
+  On resumption recheck the current tree, authority and a known result.
+  The optional evidence lines invalidate changed local inputs. Restore
+  knowledge only after verification.
+- **P2**. The shared resource allowlist serves preview, installation and
+  fixture staging. Extra skills can live behind one catalog. A target with
+  unknown resources needs manual reconciliation. The scope doctor and
+  bounded section reader are optional. The workflow uses manual dispatch
+  and read-only repository permissions. No CI publication or run is implied.
+- **P3**. On demand, combine text, Python AST, local imports and an optional
+  saved LSP result. No persistent index or global settings. The optional
+  Stop hook is only a reminder. Treat static edges as hypotheses. Use the
+  real command to verify a selected implementation.
+
+### Local evidence on 2026-12-17
+
+On Windows, Python 3.13.1, the final entry measured 6,033 UTF-8 bytes
+and 776 whitespace-separated words. The 11 installed files measured
+39,981 bytes, including the generated files. No model token count follows.
+The local structural check passed, sync preview showed zero changes and
+all 45 discovered tests passed. Coverage includes 37 original and eight
+additional staging cases, a simulated interruption during the second file
+replacement, recovery with a fresh plan and a paired-report calibration.
+The client probes used isolated homes. The GitHub workflow, live model
+grading, a live language server and a registered hook were not exercised.
+The next independent check should use a fresh session with the current tree.
+
+The paired V2.1 and V3 trials preserved all 37 requests and application
+fixtures. Nine single-app commands and twenty carrier commands (two providers
+at ten weights including minus one) matched including the deliberate
+counterexamples. A disposable case 36 edit and plan-bound sync preserved
+all twenty results. The versioned [startup checks](clients.md) also cover
+subdirectory instruction isolation.
+
+In disposable catalog tests, 3, 10 and 50 skills yielded 11, 26 and 106
+runtime files with matching installed and staged bytes. On the small
+monorepo fixture, both `rg -l charge evals/monorepo` and
+`python -B tools/agent.py map evals/monorepo charge` found the three relevant
+source files. After one warmup per command, six alternating process timings
+gave medians of 17 ms and 114 ms respectively. The latter also displayed the
+import edges. Prefer direct search for simple questions. This synthetic
+comparison gives no evidence of model speed or accuracy improvements.
+
+### V3 acceptance follow-up
+
+Four regression tests cover the two lookup boundaries, required evaluation
+outputs and the acceptance handoff. The pre-fix V3 tree failed all four on
+Windows. The updated tree passed all 49 tests locally with Python 3.13.1.
+The two installed clients passed offline discovery at three launch paths
+with 3, 10 and 50 skills. No live model or CI run was involved.
+
+Recheck `map projects.` in a disposable Windows workspace with two members
+and `map vendor/src` with a Git root at `vendor`. Both must refuse the
+scope. An incomplete handoff must fail `check` even with matching mirrors.
+For cases 33 and 36, compare the [final file evidence](../evals/README.md)
+with the intended outputs before accepting a grade. Existing results
+retain their original grades. Independent acceptance remains a separate step.
+
+### Handoff and repository boundaries
+
+The handoff check previously rejected punctuation between related words and
+accepted a missing report status when another sentence mentioned passing
+tests. Both `check` and `sync` now check related cues within a sentence in
+either order. Test a comma or parentheses around "derived independently",
+plural "boundaries", a missing status and a missing verdict exclusion.
+
+The existing path walk now checks for nested Git markers before descending
+into managed directories, even for a file that has yet to be created. The
+allowed root is the framework for shared sources and mirrors, or the selected
+external project for installation. Reference lookup, staging and evidence
+review use the same boundary check. Each sync invocation validates the sources
+and destinations before writing. This preserves the `sync-v1` format.
+
+In a disposable copy, preview a mirror replacement and then run
+`git init -q .claude`. Applying the old plan must refuse the entire batch
+even if all bytes still match. Repeat with a Git worktree at the destination
+and with a nested repository on the source side. An independent installation
+root with its own `.git` remains valid.
+
+Local Windows checks on 2026-12-17 covered 54 discovered tests, 27 offline
+startup captures and the 37 original staged cases against V2.1. Additional
+CLI probes covered real Git directories, gitfiles and a linked worktree.
+These results cover local behavior only. Model grading and hosted CI remain
+separate checks.
+
+### Reversal
+
+Keep the V2.1 base available as a read-only comparison. Preserve all local
+edits and trial evidence. Disable an optional hook or stop using the map
+without changing project files. The new reports can be omitted while keeping
+manual grading. To undo a policy change, restore only its reviewed source
+changes and regenerate the mirrors with the matching tool version. Retire
+new skill resources deliberately before using a single-file-only version.
+If rolling back the sync CLI, stop replacing mirrors until the reviewed
+protocol is restored. Never discard user content to obtain a clean check.
+No background migration changes external installations.
+
 ## V2.1 scope and recovery
 
 The V2 root commit `1753a0a` is tagged `v2-baseline`. Keep one private Git

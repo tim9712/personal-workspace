@@ -13,6 +13,11 @@ independent writers, cycles, private dependencies and obsolete paths. Test the
 boundaries mentally against a plausible change such as replacing a data source.
 Report concrete findings by impact with locations, evidence and affected callers.
 
+When direct search misses owners in a large project, optionally run
+`python -B tools/agent.py map projects/NAME SYMBOL` from a workspace with
+this CLI. Keep the scope narrow. Check static leads against current imports,
+effective configuration and the real entry point. Never require an index.
+
 For a bug, capture expected and actual behavior and the smallest reproduction.
 State a falsifiable hypothesis. Hold other inputs fixed and, where feasible,
 introduce and remove the suspected condition through the same entry point.

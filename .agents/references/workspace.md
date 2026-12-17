@@ -75,3 +75,10 @@ missed. Preserve the user's original goal and continue independent work.
   compare on fixed inputs and hand off for independent acceptance. Separate
   changes to shared behavior from unrelated delivery. Follow the authorized
   scope for committing and publishing. Do not claim automatic model learning.
+
+For authorized edits to managed instructions or skills, handle mirror upkeep
+within the task. Run `python -B tools/agent.py sync`, inspect every source and
+target difference, and use the printed `sync --apply --plan` command only if
+the whole batch is in scope. Do not overwrite unexplained notes. Re-preview
+and review after any drift. Run `check` and confirm zero pending changes.
+Do not ask the user to copy hashes or repeat an existing authorization.

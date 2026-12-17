@@ -1,4 +1,6 @@
-# Personal workspace V2.1
+# Personal workspace V3
+
+[中文使用手册](docs/guide.zh-CN.md) · 直接描述你的目标即可。日常开发无需运行维护命令。
 
 Open the project root in Codex or Claude Code. Ask the actual question.
 For a location request the agent can go straight to source. For a wrong
@@ -48,13 +50,14 @@ and privacy requirements. Inspect staged paths before committing.
 | `.agents/skills/` | Authoritative portable procedures. `.claude/skills/` contains generated copies |
 | [CLI](tools/agent.py), [workspace rules](tools/workspace.py) and [tests](tests) | Validate members and runtime, generate mirrors and install snapshots |
 | [Evaluation](evals/README.md) | Isolated scenarios, controlled comparisons and separate grading |
-| [Migration record](docs/upgrade.md) | V2.1 adoption, recovery, earlier decisions and verification results |
+| [Migration record](docs/upgrade.md) | V3 adoption, recovery, earlier decisions and verification results |
 
 At startup the entry routes directly to selected skills or sections. References
 are ordinary links. Project-specific facts, decisions and task state stay with
 each project. The runtime needs neither Python nor a second client. Maintenance
 uses Python 3.10+ and its standard library. Run these commands from this root
-in PowerShell. There is no build, daemon, CI configuration or global install.
+in PowerShell. There is no build, daemon or global install. A manual-only
+[CI workflow](.github/workflows/workspace-check.yml) can repeat them after publication.
 
 ```powershell
 python -B tools/agent.py check
@@ -101,6 +104,13 @@ and merge the intended differences under its review policy. Preserve existing
 local policy and integrate the routes once. Regenerate shared skills here
 first. Review the project's own changes before publishing. No auto-update.
 
+The framework and the installation target can each have their own Git root,
+including a worktree. A nested `.git` file or directory on a managed resource
+path stops the operation. This includes the shared `.agents` and `.claude`
+directories, reference files, skill resources and their destinations.
+Keep independently versioned resources separate. The same boundary applies
+when staging an evaluation or reading a reference section.
+
 ## Semi-automatic improvement
 
 During authorized development, capture useful local lessons in the relevant
@@ -117,26 +127,67 @@ Generate the corresponding Claude files with `sync`. To add a reusable procedure
 use a unique lowercase hyphenated name matching the directory, up to 64
 characters. Use the existing two-field YAML format, `name` then a single
 plain English `description` line starting with a letter, and a nonempty body.
-Keep skills self-contained. Link each in the entry table by its exact name.
+Keep skills self-contained. Link each by its exact name. Core procedures
+stay in their intent rows. Extra skills can use a one-level
+`.agents/references/catalog.md` linked by the entry. Its local links must
+point directly to canonical skill files. The three core skills are sufficient
+for normal use. The current snapshot has 11 files. Additional resources and
+skills expand it without requiring another global route per skill.
 Add discriminating scenarios to the evaluation. Check client-specific naming
 restrictions and refresh the [client notes](docs/clients.md) on version changes.
 
 ```powershell
 python -B tools/agent.py sync
-python -B tools/agent.py sync --apply
+python -B tools/agent.py sync --apply --plan <reviewed-plan-sha256>
 ```
 
-The second command can create missing mirrors. For replacements inspect each
-diff first, preserve meaningful local edits and repeat with `--replace HASH`
-for each reviewed old SHA-256 printed by the preview. Run `check` and the tests
-again. Never edit mirrors as a second source. Retire obsolete pairs manually
-after checking consumers. The tool never deletes unrelated files.
+The preview prints the exact second command. The agent should handle it for
+authorized work. Review all paths and compare source and target contents,
+preserving local edits first. Nonempty sync batches including creates require
+the reviewed plan digest. It binds this checkout, operations, paths and both
+byte hashes. Apply rechecks repository boundaries even if the bytes still
+match. A changed batch needs a new review. The old `--replace` option
+cannot authorize writes. Run `check`, repeat the preview and run the tests.
+Never edit mirrors as a second source. Retire obsolete pairs manually after
+checking consumers. The tool never deletes unrelated files.
+
+Private resources must be linked directly from the owning SKILL.md. Use
+flat `references/*.md`, text `assets/` (.md, .txt, .csv, .json) or
+`scripts/*.py`. Use lowercase portable names. Document inputs, outputs,
+exit codes and side effects. Discovery, staging and synchronization do not
+run the scripts. Inspect any code separately before authorized use.
+
+The optional read-only tools work without a full workspace scan.
+
+```powershell
+python -B tools/agent.py doctor
+python -B tools/agent.py context engineering investigation
+python -B tools/agent.py map evals/monorepo charge
+```
+
+`doctor` checks a launch path's candidate rules and byte budget. Both
+`doctor` and `map` resolve the directory on disk and reject a separate Git
+repository anywhere between the workspace root and the requested directory.
+`context` returns a section or checks evidence fingerprints. Both the note
+and each source must stay in the workspace repository. Review checks the
+repository boundary again even for previously recorded fingerprints.
+`map` ranks static locations in one subdirectory. Choose a specific member
+under `projects` or `packages`. The collections themselves and their Windows
+aliases are out of scope. Keep simple lookups direct.
+See [client checks](docs/clients.md) and [offline evaluation](evals/README.md).
 
 The CLI returns 0 on success or a cleanly computed preview, 1 on validation,
 conflict or I/O error, 2 for invalid arguments. Preview can list pending writes.
 `check` validates portable metadata, required skills and section routes, ordinary
 inline Markdown links and simple heading fragments, Claude entry and skill byte
-parity. Documentation checks include member maps, docs trees and shared
+parity. It checks one acceptance handoff section for cues covering the fresh
+session prompt, target, criteria, execution, independent checks and evidence.
+The checker looks for related English cues within a sentence. For example,
+the three report statuses belong together, so a mention of tests passing
+elsewhere cannot supply a missing status. It also checks for independently
+derived expectations and an instruction to omit the implementer's verdict.
+Review the meaning manually.
+Documentation checks include member maps, docs trees and shared
 knowledge. The CLI cannot infer semantic conflicts or verify project facts. Use a
 trusted local directory with no concurrent writers. Each apply preflights the
 batch. Disk failure can leave partial output. Review the printed paths, recover

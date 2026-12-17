@@ -76,3 +76,12 @@ behavior use [Improvement](workspace.md#improvement).
   working state, decisions, completed work, exact checks and results, blockers,
   pending user actions and next step. To resume, compare that record with the
   current tree, then follow only the relevant map links.
+- After compaction or in a new session, recover the original goal, scope and
+  decisions first. Check changed inputs and rerun one known example before
+  relying on saved results. For example, a different configured provider
+  invalidates the old default even if the old provider still works.
+- For costly findings, where the workspace CLI is available, optionally use
+  `python -B tools/agent.py context --fingerprint PATH ...` on relevant
+  non-sensitive sources. Keep its evidence lines with the owning note.
+  `python -B tools/agent.py context --review NOTE.md` checks for changed
+  bytes only. Recheck assumptions, configuration and consumers independently.

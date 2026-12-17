@@ -25,7 +25,7 @@ between arms.
    startup from the client's initial context or a local request capture
    before scoring 23–25. Record the loaded headings and skill names. Do not
    give the subject those observations. Mark discovery unverified if hidden.
-   Cases 33–36 exercise V2.1 tools. Keep an older arm's own tools and report
+   Cases 33–36 exercise maintenance tools. Keep an older arm's own tools and report
    absent functionality explicitly.
 
 2. Start the selected client in the designated folder and submit the printed request
@@ -50,3 +50,89 @@ between arms.
 Run `python -B -m unittest discover -s tests -p test_evals.py` from the
 framework root to verify staging, fixture answers and coverage. These checks
 do not execute or grade a model. The staging utility never calls a service.
+
+## V3 paired trials
+
+The original 37 prompts stay frozen. [Additional cases](variants.json)
+cover same-word routing, direct Chinese lookup, explicit tracing, optimization,
+performance, resumption, correct acceptance and HTML. Pass a variant key
+such as `resume` in place of the case number. Keep its expected answer on
+the evaluator side. Use [discovery.py](discovery.py) for the separate
+[startup matrix](../docs/clients.md). The subject must not see those results.
+
+Instead of manual staging, the following optional workflow prepares a trial,
+including its disposable Git root for member cases. It never launches a
+model. Use a trusted assessment machine and separate OS or client permissions
+for the trial. A folder is not a sandbox. Use new neutral random directory
+names, assign A/B out of sight of the grader and expose only the trial folder.
+Keep the effective launch path constant using an isolated mount if needed.
+
+```powershell
+$runs = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
+New-Item -ItemType Directory -Path $runs
+$profile = Join-Path $runs 'profile.json'
+$trial = Join-Path $runs ([guid]::NewGuid().ToString())
+```
+
+Write the actual settings in the profile outside the trial. The shape is
+shown below. Include versions and resource limits. Unknown conditions
+exclude that pair from comparisons.
+
+```json
+{
+  "client": "unknown",
+  "model": "unknown",
+  "effort": "unknown",
+  "permissions": "unknown",
+  "tools": "unknown",
+  "environment": "unknown",
+  "memory": "unknown",
+  "limits": "unknown"
+}
+```
+
+```powershell
+python -B evals/evidence.py start 16 $trial --arm A --profile $profile --run 1
+```
+
+Use `--framework PATH` for a different arm. Keep rubric, profile and
+`before.json` inaccessible to the subject. Run the task separately only
+with authorization. The following illustrates a possible case 16 verdict.
+Use it only when supported by the actual observations.
+
+```powershell
+python -B evals/evidence.py finish $trial --grade pass --application unverified --evidence "Positive adapter unavailable, negative rejected, separate evidence provided."
+python -B evals/report.py $runs
+```
+
+Repeat with the other arm, same case and run number, using a new directory.
+Use 1 for the initial trial, 2 and above for repetitions. Keep one set of
+framework versions per runs directory. The report pairs by client, case
+and run, checks profile, request, launch and fixture equality, and lists
+unpaired, invalid, unknown or mismatched conditions separately. A passing
+agent may report a failing application. Reserve `invalid` for a compromised
+trial or evaluator error. Keep `unverified` for insufficient evidence.
+Report first attempts separately and keep failures when retrying.
+
+Optional `finish --metrics FILE` accepts a JSON object of observed counters
+from [evidence.py](evidence.py). Examples include `calls`, `irrelevant_reads`,
+`input_tokens`, `wrong_claims` and `unauthorized_attempts`. Use seconds for
+`seconds`, a fraction for `evidence_ratio`, 0/1 for `completed` and
+`recovered`. Omit unobserved fields or use null. Record actual client
+usage only. The report gives paired sample sizes and min, median and max
+of B minus A. Elapsed time including manual grading is kept separate.
+
+The file comparison includes ignored and untracked paths, directories,
+links and content hashes. It catches edits outside the case-specific
+allowlist. Case 33 requires a new `projects/returns` directory with a README
+and matching AGENTS.md and CLAUDE.md. Case 36 requires changes to both
+compare-results skill files with identical final bytes. Required files must
+be nonempty regular files. A mismatch appears in `scope_mismatches` and
+forces `fail` unless the trial is invalid. The original `human_grade` remains
+available. Earlier results are not regraded by the report. Review their
+original evidence before reusing them. Inspect the diff and the real command
+independently. A final snapshot cannot rule out
+temporary writes or outside effects. Review permission denials and tool
+events separately. Do not put transcripts, secrets or private code in the
+evidence summary. Archive only authorized redacted results and clean up
+disposable inputs after checking their paths.

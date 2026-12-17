@@ -5,6 +5,49 @@ loaded sources before relying on implicit selection. Ordinary Markdown links
 are navigation hints, resolved from the containing document. For file tools,
 join them to that document's directory explicitly. No global setup is required.
 
+## V3 startup and optional checks
+
+For normal work, open a fresh session at the desired root or project. No
+diagnostic command, hook or configuration change is required. From this
+workspace root, `python -B tools/agent.py doctor projects/NAME/src` inspects
+only the specified ancestor chain. Its default 32,768 byte budget is a
+Codex project estimate. Set `--budget` if necessary. Client settings, global
+instructions and runtime injection remain unobserved.
+
+For a local smoke check with trusted installed executables, use
+[discovery.py](../evals/discovery.py). The Codex executable must support
+`debug prompt-input`. Use the native binary rather than an npm shell
+wrapper. Repeat `--codex` for another version. Use the Claude probe only
+with a version and local policy that support a loopback API endpoint.
+The probe makes a fresh temporary home for every launch, sets a dummy key,
+disables nonessential traffic, rejects the Claude request locally with HTTP
+400 and prints only the observed version, launch scope and checks. No
+production credentials or genuine model response are needed. This is an
+input probe, not a general network sandbox. Unknown capture fails the run.
+
+```powershell
+$codex = (Get-Command codex.exe).Source
+$claude = (Get-Command claude.exe).Source
+python -B evals/discovery.py --codex $codex --claude $claude
+```
+
+On 2026-12-17, the V3 entry and the three skill names were present in both
+Codex binaries and Claude Code listed below at all three launch paths.
+Adding `--skills 10` or `--skills 50` adds synthetic names in the
+disposable fixture to stress discovery. The 27 captures matched the scope
+matrix, including full member text where applicable. No sampled skill or
+reference body was observed. Global profiles, interactive approvals,
+automatic selection, compaction and model responses were not tested.
+
+If someone deliberately registers a client Stop hook, the optional command
+`python -B tools/hook.py` from the repository root accepts a JSON event on
+stdin. It runs a five-second, read-only check and emits a system message on
+validation failure or timeout. Use an absolute path if the client may change
+directories. Set `WORKSPACE_HOOK_DISABLED=1` to skip it. Nothing registers it
+automatically. It grants no write permission and does not retry or log input.
+For Git pre-commit, the direct check is usable as a local opt-in guard. It
+sees the working tree, which can differ from staged files.
+
 ## Codex
 
 [OpenAI instruction discovery](https://learn.chatgpt.com/docs/agent-configuration/agents-md)
@@ -33,7 +76,7 @@ Nested instructions can enter context as files are accessed.
 
 Since 2.1.277 the usual default can read `AGENTS.md` directly when there is
 no current or ancestor project Claude instruction file. This depends on mode,
-settings and built-in plugin availability. V2.1 generates `CLAUDE.md` from
+settings and built-in plugin availability. V3 generates `CLAUDE.md` from
 `AGENTS.md` in the same directory. This avoids an external import when
 launching below that directory. Edit only the source and use `sync` to
 review changes to all generated files. Managed-only

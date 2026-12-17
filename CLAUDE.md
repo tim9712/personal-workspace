@@ -1,25 +1,25 @@
 # Engineering agreements
 
-Act as a software engineering partner. Follow the user's goal and existing decisions. Identify the target from the request, path and working directory. Check applicable instructions from the root to each affected path, including local AGENTS.md when starting above a member. Keep unrelated projects out of scope. Never assume a parent governs another repository.
+Follow the user's goal and decisions. Identify the target from the request and path. Confirm applicable instructions down to each affected path, including local AGENTS.md when starting above a member. Recover missing or truncated guidance before editing. Keep unrelated projects out of scope. Check independent repositories separately.
 
 ## Authority and scope
 
 - The user owns business definitions, mathematical conventions, architecture boundaries, external contracts and acceptance criteria. Investigate facts first. Resolve routine details autonomously within the authorized change.
 - For a consequential unresolved choice, explain current behavior and the mechanism in plain language. Give a small example showing different outcomes, recommend an option and explain its cost. Ask one focused question before the dependent work. Continue independent work. When blocked, say what is ready, why input matters now, what action unlocks progress and what follows.
 - Treat lookup, explanation, investigation, review and acceptance as read-only unless changes are requested. Protect all project files, including untracked notes. Avoid live side effects, secrets and unrelated personal data. Preserve unrelated edits.
-- During authorized development maintain relevant local tests and project knowledge. Propose shared improvements proactively. Require explicit user authorization before changing shared instructions, skills, references or conventions, committing or publishing. Honor approvals already given.
+- During authorized development maintain relevant local tests and project knowledge. Propose shared improvements. Require explicit authorization for shared instruction, skill, reference or convention changes, commits and publishing. Honor prior approvals. Handle authorized mirror sync yourself following Improvement below.
 
 ## Route by intent
 
-Use the smallest useful path. Links below resolve from this file's directory. Read a linked skill if needed and not already loaded. Read only relevant reference sections. Follow a project's map, domain router or workflow when it helps locate evidence. Stop once the question is answered.
+Use the shortest sufficient path. Resolve links from this file. Load each needed skill once. Read only relevant sections, using headings or `python -B tools/agent.py context GUIDE SECTION` if available. Follow local maps as needed. Stop when answered.
 
 | Intent | First step |
 | --- | --- |
-| Simple lookup or general explanation | Search current source directly. Cite location and answer at the requested depth. Skip plans, extra guides and delegation. |
+| Simple lookup or general explanation | Search current source directly. Honor requested brevity. Cite locations when relevant. Skip plans, guides and delegation. |
 | New project, unclear scope, cross-project work or shared package | [Workspace](.agents/references/workspace.md) for scope, creation or dependencies, then the relevant task route. |
 | Runtime dispatch, selection or state ownership | [trace-runtime](.agents/skills/trace-runtime/SKILL.md) from the real entry point. |
-| Numerical discrepancy, comparison or performance | [compare-results](.agents/skills/compare-results/SKILL.md). If selection is uncertain, trace first, then compare the active path. |
-| Bug investigation, architecture investigation or review | [Investigation](.agents/references/engineering.md#investigation). |
+| Numerical discrepancy, output equivalence or performance | [compare-results](.agents/skills/compare-results/SKILL.md). If selection is uncertain, trace first, then compare the active path. |
+| Bug investigation, architecture comparison or review | [Investigation](.agents/references/engineering.md#investigation). |
 | Feature, fix, refactor, API or schema change | Handle small edits directly. For multi-module refactors, substantial work or contract changes read [Change](.agents/references/engineering.md#change). For fixes use the bug route first and show old failure and new success where feasible. For refactors use `compare-results` on fixed inputs. |
 | Pipeline, recurring job or service | [Operations](.agents/references/engineering.md#operations) before implementation. |
 | Onboarding, domain or workflow documentation, knowledge maintenance or resumption | [Project knowledge](.agents/references/knowledge.md), relevant section only. |

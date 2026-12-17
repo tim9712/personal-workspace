@@ -1,9 +1,9 @@
 ---
 name: compare-results
-description: Compare numerical results, tables, simulations, optimization, refactors or performance under controlled conditions. Locate the first observed divergence.
+description: Compare outputs, simulations, solver results, refactor equivalence or performance under controlled conditions. Skip design trade-offs and literal lookups.
 ---
 
-Define the claim and expected invariants first. A match to a baseline supports preservation. Check correctness separately with an agreed specification, hand calculation, analytical case or independent implementation. Report when both versions agree and fail the reference.
+Define the claim and expected invariants first. Resolve uncertain selection through the real entry point and record the observed implementation for each run. A match to a baseline supports preservation. Check correctness separately with an agreed specification, hand calculation, analytical case or independent implementation. Report when both versions agree and fail the reference.
 
 Pin revisions, dependencies, entry points, input snapshots, dates and conventions, units, configuration, environment and random streams as applicable. Vary the factor under test. Call actual implementations with identical cases. Use inline probes or an isolated temporary directory. Mark uncontrolled differences and limit conclusions.
 
