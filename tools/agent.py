@@ -64,6 +64,7 @@ def check_links(files: dict[Path, bytes], runtime: set[Path]):
                 routed.add((target, fragment))
     required = {(ENGINEERING, section) for section in ("investigation", "change", "operations", "delegation")}
     required.update((REFERENCES / name, "") for name in ("knowledge.md", "workspace.md"))
+    required.add((REFERENCES / "workspace.md", "improvement"))
     required.update((p, "") for p in runtime if SKILLS in p.parents)
     missing = required - routed
     for path in runtime:
@@ -115,6 +116,19 @@ def check_docs(files, local):
     for path in [ROOT / "README.md", ROOT / "evals/README.md", *(ROOT / "docs").glob("*.md")]:
         if ordinary(path):
             docs[path.relative_to(ROOT)] = path.read_bytes()
+    knowledge = ROOT / "knowledge"
+    if ordinary(knowledge):
+        if not ordinary(knowledge / "README.md"):
+            raise ValueError("missing shared knowledge index")
+        pending = [knowledge]
+        while pending:
+            for path in pending.pop().iterdir():
+                if not ordinary(path):
+                    continue
+                if path.is_dir():
+                    pending.append(path)
+                elif path.suffix == ".md":
+                    docs[path.relative_to(ROOT)] = path.read_bytes()
     check_links({**files, **docs, **local}, set(files))
 
 

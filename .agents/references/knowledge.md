@@ -45,6 +45,21 @@ domain, configuration choice, data transformation, state transition and how to
 verify the handoff. Include important failure and recovery paths. Link to local
 rules and apply the same provenance standard as for curated findings.
 
+## Shared knowledge
+
+Look in knowledge/README.md at the workspace root only when the question
+crosses projects or the local map points there. Keep source facts with their
+owner. Link rather than duplicate a specification or implementation. Share a
+claim only after verifying its reuse across contexts and agreeing any change
+to a common definition. Apply the provenance rules from [Domains](#domains).
+Record consumers and where conventions differ. A shared description of two
+date conventions does not choose the convention for a particular project.
+
+Recheck affected consumers when a shared dependency changes. Suspend stale
+claims at their source and flag affected links. During investigation report
+the issue without changing the index. For proposals affecting general agent
+behavior use [Improvement](workspace.md#improvement).
+
 ## Maintenance
 
 - Search before writing. In authorized changes, update affected commands,
@@ -56,8 +71,7 @@ rules and apply the same provenance standard as for curated findings.
   Restore guidance only after verification.
 - Preserve significant architectural choices, alternatives, rationale and
   consequences in the project's decision record. Link superseding decisions.
-  For recurring mistakes identify the cause and improve the narrowest test,
-  instruction or project fact that would prevent recurrence.
+  For recurring errors follow the improvement procedure above.
 - At milestones update the existing task record with the target revision or
   working state, decisions, completed work, exact checks and results, blockers,
   pending user actions and next step. To resume, compare that record with the

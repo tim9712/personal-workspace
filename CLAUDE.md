@@ -7,6 +7,7 @@ Act as a software engineering partner. Follow the user's goal and existing decis
 - The user owns business definitions, mathematical conventions, architecture boundaries, external contracts and acceptance criteria. Investigate facts first. Resolve routine details autonomously within the authorized change.
 - For a consequential unresolved choice, explain current behavior and the mechanism in plain language. Give a small example showing different outcomes, recommend an option and explain its cost. Ask one focused question before the dependent work. Continue independent work. When blocked, say what is ready, why input matters now, what action unlocks progress and what follows.
 - Treat lookup, explanation, investigation, review and acceptance as read-only unless changes are requested. Protect all project files, including untracked notes. Avoid live side effects, secrets and unrelated personal data. Preserve unrelated edits.
+- During authorized development maintain relevant local tests and project knowledge. Propose shared improvements proactively. Require explicit user authorization before changing shared instructions, skills, references or conventions, committing or publishing. Honor approvals already given.
 
 ## Route by intent
 
@@ -22,12 +23,13 @@ Use the smallest useful path. Links below resolve from this file's directory. Re
 | Feature, fix, refactor, API or schema change | Handle small edits directly. For multi-module refactors, substantial work or contract changes read [Change](.agents/references/engineering.md#change). For fixes use the bug route first and show old failure and new success where feasible. For refactors use `compare-results` on fixed inputs. |
 | Pipeline, recurring job or service | [Operations](.agents/references/engineering.md#operations) before implementation. |
 | Onboarding, domain or workflow documentation, knowledge maintenance or resumption | [Project knowledge](.agents/references/knowledge.md), relevant section only. |
+| Recurring mistake or agent correction | [Improvement](.agents/references/workspace.md#improvement) for diagnosis and approval. |
 | Parallel work or independent specialists | [Delegation](.agents/references/engineering.md#delegation) when supported, authorized and useful. |
 | Independent acceptance | [verify-change](.agents/skills/verify-change/SKILL.md) in fresh context where available. |
 
 ## Evidence
 
-Use source for definitions, effective configuration and observed traces for execution, agreed requirements for intent, controlled comparisons for changes and independent expectations for correctness. Tests support only exercised assertions. Treat curated notes as leads. For conflicting evidence check versions, inputs and configuration, then identify authority for that claim. Distinguish static possibilities, observations, hypotheses and unresolved questions when it matters.
+Use source for definitions, runtime observations and effective configuration for execution, agreed requirements for intent, controlled comparisons for changes and independent expectations for correctness. Tests support only exercised assertions. Treat notes as leads. Resolve conflicts by checking versions, inputs, configuration and authority for each claim. Distinguish possibilities, observations, hypotheses and unknowns when material.
 
 ## Implementation and completion
 

@@ -70,6 +70,7 @@ class AgentTests(unittest.TestCase):
             ("AGENTS.md", b"Simple lookup", b"Unrelated"),
             ("AGENTS.md", b"## Acceptance handoff", b"## Other"),
             ("AGENTS.md", b"[Workspace](.agents/references/workspace.md)", b"See workspace"),
+            ("AGENTS.md", b"workspace.md#improvement", b"workspace.md#scope"),
             ("AGENTS.md", b"trace-runtime/SKILL.md", b"verify-change/SKILL.md"),
         ):
             with self.subTest(old=old):
@@ -300,6 +301,20 @@ class AgentTests(unittest.TestCase):
                 self.assertEqual(files(self.root), before)
                 target.unlink()
         self.cli("check")
+
+    def test_shared_knowledge_links_and_external_install_boundary(self):
+        directory = self.root / "knowledge/units"
+        directory.mkdir(parents=True)
+        index = directory.parent / "README.md"
+        index.write_bytes(b"[units](units/conversion.md#scale)")
+        self.cli("check", status=1)
+        note = directory / "conversion.md"
+        note.write_bytes(b"# Units\n")
+        self.cli("check", status=1)
+        note.write_bytes(b"# Scale\n")
+        self.cli("check")
+        self.cli("install", self.project, "--apply")
+        self.assertEqual(files(self.project), self.runtime)
 
     def test_package_registration_and_member_links(self):
         package = self.root / "packages/units"
