@@ -286,6 +286,55 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(mirror.read_bytes(), entry.read_bytes())
         self.cli("check")
 
+    def test_install_rejects_aliases_for_a_workspace_descendant(self):
+        self.cli("new-project", "alpha", "--apply")
+        target = self.root / "projects/alpha/sub"
+        target.mkdir()
+        aliases = [str(target)]
+        if os.name == "nt":
+            aliases.append("\\\\?\\" + str(target))
+        before = files(self.cwd)
+        for path in aliases:
+            for flags in ([], ["--apply"]):
+                self.cli("install", path, *flags, status=1)
+                self.assertEqual(files(self.cwd), before)
+
+    def test_deep_scope_rules_and_skill_checks(self):
+        self.cli("new-project", "alpha", "--apply")
+        folder = self.root / "projects/alpha/src"
+        folder.mkdir()
+        (folder / "AGENTS.md").write_bytes(b"Local source instructions.")
+        self.cli("check", status=1)
+        self.cli("sync", "--apply")
+        self.assertEqual((folder / "CLAUDE.md").read_bytes(), b"Local source instructions.")
+        self.cli("check")
+        skill = folder / ".agents/skills/group/choice/SKILL.md"
+        skill.parent.mkdir(parents=True)
+        skill.write_bytes(b"---\nname: trace-runtime\ndescription: Local.\n---\nTest.")
+        before = files(self.root)
+        self.assertIn(b"competing skill", self.cli("check", status=1).stderr)
+        self.cli("sync", "--apply", status=1)
+        self.assertEqual(files(self.root), before)
+
+    def test_flow_mapping_skill_needs_review_before_installation(self):
+        skill = self.project / ".agents/skills/alternative/SKILL.md"
+        skill.parent.mkdir(parents=True)
+        skill.write_bytes(b"---\n{name: trace-runtime, description: Local}\n---\nTest.")
+        before = files(self.project)
+        self.cli("install", self.project, status=1)
+        self.cli("install", self.project, "--apply", status=1)
+        self.assertEqual(files(self.project), before)
+
+    def test_nested_metadata_and_literal_delimiters_do_not_change_header_scope(self):
+        skill = self.project / ".agents/skills/alternative/SKILL.md"
+        skill.parent.mkdir(parents=True)
+        skill.write_bytes(b"---\nname: local\ndescription: Local\nmetadata:\n  name: trace-runtime\n---\nTest.")
+        self.cli("install", self.project)
+        skill.write_bytes(b"---\ndescription: |\n  A\n  ---\nname: trace-runtime\n---\nTest.")
+        before = files(self.project)
+        self.cli("install", self.project, "--apply", status=1)
+        self.assertEqual(files(self.project), before)
+
     def test_workspace_checks_member_policy_and_grouped_skill_names(self):
         self.cli("new-project", "alpha", "--apply")
         dest = self.root / "projects/alpha"
@@ -315,6 +364,19 @@ class AgentTests(unittest.TestCase):
         self.cli("check")
         self.cli("install", self.project, "--apply")
         self.assertEqual(files(self.project), self.runtime)
+
+    def test_member_domain_links_validate_real_headings(self):
+        self.cli("new-project", "alpha", "--apply")
+        member = self.root / "projects/alpha"
+        domain = member / "docs/domains/post/router.md"
+        domain.parent.mkdir(parents=True)
+        (member / "README.md").write_bytes(b"[scope](docs/domains/post/router.md#scope)")
+        domain.write_bytes(b"# Scope\n")
+        self.cli("check")
+        domain.write_bytes(b"# Moved\n")
+        self.assertIn(b"missing heading", self.cli("check", status=1).stderr)
+        domain.write_bytes(b"# Scope\n[missing](absent.md)\n")
+        self.assertIn(b"absent.md", self.cli("check", status=1).stderr)
 
     def test_package_registration_and_member_links(self):
         package = self.root / "packages/units"

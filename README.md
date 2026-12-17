@@ -28,7 +28,11 @@ Direct, non-hidden folders under `projects/` and `packages/` register
 applications and shared libraries respectively. The directory name is the
 identifier. Run `check` for the current list. Each member owns its README.
 Projects require local instructions. Packages can omit the instruction pair.
-Keep workspace-wide rules here at the root. Avoid nested Git repositories
+Deeper AGENTS.md files also have managed Claude copies. Member discovery
+looks for instructions and skill conflicts under ordinary directories. It
+skips hidden subtrees, redirects, node_modules, venv and Python caches.
+It inspects .agents and .claude at each discovered scope. Check any other
+launch path manually. Keep workspace-wide rules at the root. Avoid nested Git repositories
 and conflicting instructions. Only include projects with compatible access
 and privacy requirements. Inspect staged paths before committing.
 
@@ -89,7 +93,8 @@ python -B -m unittest discover -s tests -v
 Install creates missing files and leaves identical files alone. Conflicting
 content, alternate root instructions, existing rules, competing commands and
 redirected destinations stop the batch before writes. The preflight also checks
-plain and quoted names in grouped and indented skill headers. Check other scopes,
+plain and quoted names in grouped and indented skill headers. Flow mappings
+and unsupported name fields require manual review. Check other scopes,
 custom YAML and client settings separately with `/skills`. For conflicts or later
 upgrades, install into a clean temporary directory, compare with the project
 and merge the intended differences under its review policy. Preserve existing
@@ -131,7 +136,8 @@ The CLI returns 0 on success or a cleanly computed preview, 1 on validation,
 conflict or I/O error, 2 for invalid arguments. Preview can list pending writes.
 `check` validates portable metadata, required skills and section routes, ordinary
 inline Markdown links and simple heading fragments, Claude entry and skill byte
-parity. It cannot infer semantic conflicts or verify project facts. Use a
+parity. Documentation checks include member maps, docs trees and shared
+knowledge. The CLI cannot infer semantic conflicts or verify project facts. Use a
 trusted local directory with no concurrent writers. Each apply preflights the
 batch. Disk failure can leave partial output. Review the printed paths, recover
 incomplete files from the backup and rerun the preview before continuing.

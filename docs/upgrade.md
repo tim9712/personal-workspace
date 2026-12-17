@@ -44,6 +44,17 @@ sync in case 36 preserved both providers' outputs at nine weights each.
 The negative-input acceptance failure in case 37 is intentional. These
 are structural, CLI and startup observations. No model pass rate was measured.
 
+### Review follow-up
+
+The independent read-only review of `e07e5c1` identified a Windows path
+alias that bypassed the workspace install boundary, YAML metadata
+misclassification and rejected heading links to nested member documentation.
+The follow-up checks ancestor identity, distinguishes declaration indentation
+from metadata, rejects ambiguous flow headers, verifies deeper scopes and
+reads member documentation trees. Exercise both extended and 8.3 aliases
+where available, plus valid and stale domain headings. Keep all mutating
+probes in a disposable copy.
+
 ## V2 historical record
 
 ## Decision and scope

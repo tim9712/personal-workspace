@@ -1,5 +1,6 @@
 """Workspace layout, conflict detection and project planning. No writes."""
 
+import os
 from pathlib import Path
 import re
 import stat
@@ -15,6 +16,12 @@ PROJECTS = Path("projects")
 PACKAGES = Path("packages")
 
 
+def redirected(info: os.stat_result) -> bool:
+    return stat.S_ISLNK(info.st_mode) or bool(
+        getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+    )
+
+
 def ordinary(path: Path) -> bool:
     """Return existence without following links or Windows reparse points."""
     for part in (*reversed(path.parents), path):
@@ -22,15 +29,51 @@ def ordinary(path: Path) -> bool:
             info = part.lstat()
         except FileNotFoundError:
             return False
-        if stat.S_ISLNK(info.st_mode) or (
-            getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
-        ):
+        if redirected(info):
             raise ValueError(f"redirected path: {part}")
         if not stat.S_ISDIR(info.st_mode) and not (
             part == path and stat.S_ISREG(info.st_mode)
         ):
             raise ValueError(f"unexpected file type: {part}")
     return True
+
+
+def read_required(path: Path) -> bytes:
+    if not ordinary(path):
+        raise ValueError(f"missing {path}")
+    data = path.read_bytes()
+    if not data.decode("utf-8").strip():
+        raise ValueError(f"empty {path}")
+    return data
+
+
+def check_declared_name(source: Path, names: set[str]):
+    """Accept simple top-level declarations. Flag ambiguous YAML for manual review."""
+    with source.open(encoding="utf-8-sig") as stream:
+        if stream.readline().strip() != "---":
+            return
+        indent = None
+        for line in stream:
+            if line.rstrip() == "---":
+                return
+            text = line.lstrip()
+            if not text or text.startswith("#"):
+                continue
+            depth = len(line) - len(text)
+            if indent is None:
+                indent = depth
+            if depth > indent:
+                continue  # Nested metadata or block text, including literal delimiters.
+            if depth < indent or text.startswith(("{", "[", "?", "<<:", "!", "&", "*")):
+                raise ValueError(f"review unsupported skill header: {source}")
+            field = re.match(r"""(?:name|'name'|"name")\s*:\s*(.*)$""", text)
+            if field:
+                match = re.fullmatch(r"""(['"]?)([\w-]+)\1\s*(?:#.*)?""", field[1])
+                if not match:
+                    raise ValueError(f"review unsupported skill name: {source}")
+                if match[2] in names:
+                    raise ValueError(f"competing skill named {match[2]} in {source}")
+    raise ValueError(f"unterminated skill header: {source}")
 
 
 def check_local_names(root, names, *, installing=False):
@@ -50,19 +93,7 @@ def check_local_names(root, names, *, installing=False):
                 continue  # Exact destination bytes are checked in preflight.
             if folder.name in names:
                 raise ValueError(f"competing skill directory: {source}")
-            with source.open(encoding="utf-8-sig") as stream:
-                if stream.readline().strip() != "---":
-                    continue
-                for line in stream:
-                    if line.strip() == "---":
-                        break
-                    field = re.match(r"""^\s*(?:name|'name'|"name")\s*:\s*(.*)$""", line)
-                    if field:
-                        match = re.fullmatch(r"""(['"]?)([\w-]+)\1\s*(?:#.*)?""", field[1])
-                        if not match:
-                            raise ValueError(f"review unsupported skill name: {source}")
-                        if match[2] in names:
-                            raise ValueError(f"competing skill named {match[2]} in {source}")
+            check_declared_name(source, names)
 
 
 def check_scope(root: Path, names: set[str], *, installing=False):
@@ -83,6 +114,49 @@ def validate_name(name: str):
         raise ValueError(f"expected a portable lowercase project name: {name!r}")
 
 
+def member_scopes(member: Path):
+    """Find descendant instructions without reading source files or following redirects."""
+    pending = [member]
+    while pending:
+        folder = pending.pop()
+        with os.scandir(folder) as entries:
+            children = list(entries)
+        names = {child.name.lower() for child in children}
+        if ".git" in names:
+            raise ValueError(f"nested repository: {folder}")
+        if folder == member or names.intersection((
+            ".agents", ".claude", "agents.md", "claude.md", "agents.override.md", "claude.local.md",
+        )):
+            yield folder
+        for entry in children:
+            name = entry.name.lower()
+            if name.startswith(".") or name in {"__pycache__", "node_modules", "venv"}:
+                continue
+            if entry.is_dir(follow_symlinks=False):
+                # Windows junctions can look like ordinary directories to scandir.
+                if not redirected(entry.stat(follow_symlinks=False)):
+                    pending.append(Path(entry.path))
+
+
+def member_files(root: Path, member: Path, names: set[str], *, project: bool):
+    """Return authoritative declarations and the exact expected mirror bytes."""
+    files = {}
+    for scope in member_scopes(member):
+        check_scope(scope, names)
+        if scope == member:
+            readme = member / "README.md"
+            files[readme.relative_to(root)] = read_required(readme)
+        entry = scope / ENTRY
+        if not ordinary(entry):
+            if (project and scope == member) or ordinary(scope / CLAUDE):
+                raise ValueError(f"missing {entry}")
+            continue
+        data = read_required(entry)
+        relative = scope.relative_to(root)
+        files[relative / ENTRY] = files[relative / CLAUDE] = data
+    return files
+
+
 def workspace_files(root: Path, names: set[str]) -> dict[Path, bytes]:
     """Register direct child directories. Keep local files out of external installs."""
     files = {}
@@ -97,22 +171,7 @@ def workspace_files(root: Path, names: set[str]) -> dict[Path, bytes]:
             if not ordinary(member) or not member.is_dir() or member.name.startswith("."):
                 continue
             validate_name(member.name)
-            if ordinary(member / ".git"):
-                raise ValueError(f"nested repository: {member}")
-            check_scope(member, names)
-            relative = member.relative_to(root)
-            for name in (Path("README.md"), ENTRY):
-                path = member / name
-                if not ordinary(path):
-                    if name == ENTRY and base == PACKAGES and not ordinary(member / CLAUDE):
-                        continue
-                    raise ValueError(f"missing {path}")
-                data = path.read_bytes()
-                if not data.decode("utf-8").strip():
-                    raise ValueError(f"empty {path}")
-                files[relative / name] = data
-                if name == ENTRY:
-                    files[relative / CLAUDE] = data
+            files.update(member_files(root, member, names, project=base == PROJECTS))
     return files
 
 

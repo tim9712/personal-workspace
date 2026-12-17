@@ -9,7 +9,7 @@ import sys
 import tempfile
 
 from workspace import (CLAUDE, ENTRY, MIRRORS, SKILLS, check_scope, ordinary,
-                       project_plan, workspace_files)
+                       project_plan, read_required, workspace_files)
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -79,13 +79,8 @@ def snapshot() -> dict[Path, bytes]:
     files = {}
 
     def read(path):
-        if not ordinary(ROOT / path):
-            raise ValueError(f"missing {path}")
-        files[path] = (ROOT / path).read_bytes()
-        body = files[path].decode("utf-8").replace("\r\n", "\n")
-        if not body.strip():
-            raise ValueError(f"empty {path}")
-        return body
+        files[path] = read_required(ROOT / path)
+        return files[path].decode("utf-8").replace("\r\n", "\n")
 
     entry = read(ENTRY)
     if not re.search(r"^\| Simple lookup [^|]+\| [^|]+\|$", entry, re.M):
@@ -112,23 +107,26 @@ def snapshot() -> dict[Path, bytes]:
 
 def check_docs(files, local):
     docs = {}
-    ordinary(ROOT / "docs")
-    for path in [ROOT / "README.md", ROOT / "evals/README.md", *(ROOT / "docs").glob("*.md")]:
+    for path in (ROOT / "README.md", ROOT / "evals/README.md"):
         if ordinary(path):
             docs[path.relative_to(ROOT)] = path.read_bytes()
+
     knowledge = ROOT / "knowledge"
-    if ordinary(knowledge):
-        if not ordinary(knowledge / "README.md"):
-            raise ValueError("missing shared knowledge index")
-        pending = [knowledge]
-        while pending:
-            for path in pending.pop().iterdir():
-                if not ordinary(path):
-                    continue
-                if path.is_dir():
-                    pending.append(path)
-                elif path.suffix == ".md":
-                    docs[path.relative_to(ROOT)] = path.read_bytes()
+    if ordinary(knowledge) and not ordinary(knowledge / "README.md"):
+        raise ValueError("missing shared knowledge index")
+    folders = [knowledge, ROOT / "docs"]
+    folders.extend(ROOT / p.parent / "docs" for p in local if p.name == "README.md")
+    while folders:
+        folder = folders.pop()
+        if not ordinary(folder):
+            continue
+        for path in folder.iterdir():
+            if not ordinary(path):
+                continue
+            if path.is_dir():
+                folders.append(path)
+            elif path.suffix.lower() == ".md":
+                docs[path.relative_to(ROOT)] = path.read_bytes()
     check_links({**files, **docs, **local}, set(files))
 
 
@@ -221,10 +219,11 @@ def main():
             changes = preflight(ROOT, project_plan(ROOT, args.name))
         else:
             target = Path(os.path.abspath(args.project))
-            if target.is_relative_to(ROOT):
-                raise ValueError("use new-project for workspace members, install outside the workspace")
             if not ordinary(target) or not target.is_dir():
                 raise ValueError(f"expected an existing project directory: {target}")
+            # Compare identities as well as spelling (Windows extended and 8.3 paths).
+            if target.is_relative_to(ROOT) or any(p.samefile(ROOT) for p in (target, *target.parents)):
+                raise ValueError("use new-project for workspace members, install outside the workspace")
             check_scope(target, names, installing=True)
             changes = preflight(target, files)
     for path, _, previous in changes:
