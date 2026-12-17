@@ -1,0 +1,19 @@
+# Python environments and caches
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Personal settings and credentials
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+CLAUDE.local.md
+.codex/
+.idea/
+.vscode/
+Thumbs.db
+.DS_Store

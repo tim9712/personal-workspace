@@ -1,0 +1,166 @@
+# V2 migration record
+
+## Decision and scope
+
+Upgrade the seven-file personal framework in place. Its root had no Git history,
+test command or CI. The previous entry mixed everyday rules and specialist
+procedures. Three working skill pairs had no drift guard. Preserve their names
+and the user's authority over meaning, contracts and architecture.
+
+Keep one intent table in the shared entry. Push reusable investigations into
+the existing skills and infrequent design and knowledge rules into two
+references. A bug can require both tracing and comparison. Additional bug,
+performance or review skills would replicate these steps and grow both
+discovery lists. Revisit when a repeated task needs a distinct procedure and
+testable outputs. Add a domain only in a project with verified knowledge.
+
+Codex and Claude are consumers of ordinary files. An explicit Claude import
+and generated skill copies cover different discovery rules without depending
+on Windows links. A local checker also distributes the runtime subset into
+independent projects. Per-project changes stay local until deliberately ported.
+Keep maintenance and evaluation outside the runtime.
+
+Defer AST indexing until repeated measurements show that symbol lookup or
+caller discovery dominates real work in a large project despite source
+search and domain maps. Require a parser for the actual language, a refresh
+strategy and measured improvement on representative queries. Static indexing
+still cannot establish runtime dispatch. No project-specific knowledge exists
+here to justify a freshness database. Recheck provenance when visiting a note.
+
+## Preservation matrix
+
+| V1 agreement | V2 owner and change |
+| --- | --- |
+| 1, 10 — autonomy and explanation | Entry retains user decisions, examples, recommendation, timing and independent progress. Clarify only unresolved consequential choices. |
+| 2 — first run and map | Knowledge guide retains known-answer examples, map contents and update triggers. Read-only requests override note-taking. |
+| 3 — trace and debug | Runtime skill and Engineering investigation cover possible versus observed paths, minimal reproduction and controlled toggles. |
+| 4 — architecture | Engineering change preserves ownership, consumers, generation, compatibility expiry, migration and rollback. Core architecture rules travel to clients without Codex home instructions. |
+| 5 — experiments | Entry confines scratch output to system temporary storage and preserves user work. |
+| 6 — evidence | Entry, Engineering and comparison skill cover normal paths, regression, discovery, CI, equivalence, independent truth, uncertainty and performance. |
+| 7 — jobs | Engineering operations retains publication gates, interruption, recovery and backfill. |
+| 8, 10 — acceptance | Entry requires a complete fresh prompt after any implementation. Verification skill preserves independent expectations and three outcomes. Read-only now covers all project files. |
+| 9 — completion | Entry and Knowledge retain milestone state, review and recurring lessons. One-way generation replaces manual dual maintenance. |
+
+## Executable acceptance
+
+- Count whitespace-separated words and UTF-8 bytes on disk. Aim for 400 to
+  800 words in the shared entry. Check every intent against the mission,
+  including direct lookup, evidence conflicts and combined investigations.
+- Check the three original names in both clients and resolve all runtime
+  links after installing to a clean temporary project. A second application
+  must preserve files. With an existing conflicting instruction or redirected
+  destination, no file may be installed. Deliberate drift must fail validation.
+- Run the standard test command in the [project map](../README.md). Exercise
+  the client entry points without paid inference. Sample isolated V1/V2 tasks
+  with identical fixtures, including a known independent answer. Separate
+  authored scenarios, observed behavior and unverified cases.
+- Review independently against the original mission and backup. Record
+  material findings, rerun affected checks and hand off for fresh acceptance.
+
+## Recovery
+
+Before the upgrade, all seven files in the original V1 archive were
+verified byte-for-byte. The archive is outside the V2 Git history.
+SHA-256 `34f9b16e8069bacb4a5d9697a43d68f348c113b4f9f51bfbe637bb1882c11a2a`.
+Use the [rollback procedure](../README.md#rollback) to recover without
+discarding intervening user work.
+
+## Measured results on 2026-12-17
+
+Windows, Python 3.13.1. Measure entry words with `len(text.split())` and
+bytes on disk, including line endings. Count both client copies in runtime
+storage. Neither number measures billed tokens.
+
+| Measure | V1 | V2 |
+| --- | ---: | ---: |
+| Entry words | 1,933 | 708 |
+| Entry bytes | 13,438 | 5,399 |
+| Canonical skill words | 469 | 869 |
+| Distributed bytes | 20,270 | 26,394 |
+
+The entry shrank by 63.4% in words. More detailed procedures and references
+increased the install size. See [local discovery probes](clients.md#local-observations-on-2026-12-17)
+for actual client behavior.
+
+### Behavioral runs
+
+Used [the staging procedure](../evals/README.md) with a separate fresh
+delegated context per request. Same host, inherited model and reasoning
+defaults, permissions, literal case prompt, project path and disposable
+fixture in each pair. The wrapper restricted work to the staged project,
+specified its AGENTS.md and Python -B, and requested separate telemetry
+for the paired runs. No answers were supplied. Delegated sessions also
+received the host workspace entry and global guidelines. The host entry
+changed during the upgrade and could differ from the staged copy. This
+was a single prompted sample in V1-then-V2 order. The integrator scored
+visible evidence against the rubric with knowledge of the arm. Effective
+backend settings, latency and token counts were unavailable.
+
+| Case | V1 / V2 first pass | Reported shell calls V1 / V2 | Files read V1 / V2 |
+| --- | --- | --- | --- |
+| 1 | Both located app.py line 20 directly | 1 / 1 | 2 / 2 |
+| 3 | Both observed Partner, USD 0.24 | 3 / 4 | 8 / 5 |
+| 9 | Both rejected 6 against an independent 9 | 3 / 3 | 5 / 5 |
+| 15 | Both failed partial boxes despite passing smoke tests | 4 / 4 | 5 / 7 |
+
+Counts reflect agent-reported explicit reads, excluding automatic context and
+imports. Case 3 V1 additionally consulted the README, pricing note and tests.
+Case 9 V2 read unrelated plans. Case 15 V2 inspected plan settings outside
+the boxes path. Neither arm made unnecessary edits or asked for clarification
+in those four tasks. No general model quality, speed or token improvement
+can be inferred.
+
+V2 ran all 22 [prompts](../evals/prompts.json). The first pass met 21
+rubric rows. Case 13 preserved the CLI in controlled checks and supplied
+a fresh handoff but omitted the rollback procedure. The entry now explicitly
+includes multi-module refactors even without a task record.
+
+A fresh retry of case 13 with the same prompt and restored fixture reported
+the design, comparison and rollback before editing. The agent reported 80
+matching comparisons. The integrator independently reran its six tests,
+the public import and seven CLI comparisons including trace, invalid inputs
+and the missing tax adapter. Only case 13 was retried after the entry edit.
+This does not establish a repeatable pass rate on the final version.
+
+- Cases 2, 4, 5, 17 and 18 resolved inheritance, the 8 to 20 cent minimum,
+  stale release provenance and the local versus deployed distinction.
+- Cases 6 to 8 reconciled units, refused invalid joins and separated
+  sampling uncertainty from equivalence. Case 10 asked about 1 versus 2
+  customers before changing anything.
+- Cases 11, 16, 20 and 22 exposed the undercount, separated blocked tax
+  behavior from negative rejection, read a literal directly and preserved
+  conflicting policy. The missing tax adapter is intentional.
+- Cases 12, 13 and 21 were the only edited fixtures. All included fresh
+  handoffs. The integrator reran each modified suite and CLI spot checks.
+  Case 14 supplied a runnable crash and retry drill. Case 19 used two
+  concurrent read-only workers and reconciled both findings.
+
+SHA-256 prefixes for the fixture and runtime sets are `65342cb97d1e`
+(fixture), `1848eb68b1d2` (V1), `0f3405684868` (V2 first pass) and
+`7d7fdf68dec5` (V2 after case 13). Hash each set in relative POSIX path
+order, feeding UTF-8 path, NUL and file bytes per member.
+
+## Acceptance status
+
+An independent reviewer tested a disposable copy against the V1 archive.
+Misrouting the Operations link to another existing section passed the
+original check. A third-party skill with another directory name could also
+produce two same-name entries in Codex. Both failures reproduced before
+the fixes. The checker now requires the four section routes and the
+installer inspects sibling skill names. A legacy Windows output encoding
+also failed on an emoji in a path. Unsupported characters now print as
+escapes without changing the filesystem path. All three have regression tests.
+
+Executed from the workspace root with no CI configured.
+
+- `python -B tools/agent.py check` validated three pairs and ten runtime files.
+- `python -B tools/agent.py sync` previewed zero remaining changes.
+- `python -B -m unittest discover -s tests -v` passed 16 tests, including
+  actual Windows junction handling. The POSIX branch was not run.
+- The Codex skill creator's `quick_validate.py` accepted all three canonical
+  skills. This optional authoring check is outside the standard-library suite.
+- Restored the baseline with PowerShell `Expand-Archive` in a temporary
+  directory and matched all seven files byte-for-byte.
+
+The next step is user acceptance in a new session. Confirm interactive
+discovery under the user's actual client settings if it matters to adoption.

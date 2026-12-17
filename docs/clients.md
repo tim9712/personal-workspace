@@ -1,0 +1,85 @@
+# Client discovery and compatibility
+
+Start from the installed project root and reopen after changes. Verify the
+loaded sources before relying on implicit selection. Ordinary Markdown links
+are navigation hints, resolved from the containing document. For file tools,
+join them to that document's directory explicitly. No global setup is required.
+
+## Codex
+
+[OpenAI instruction discovery](https://learn.chatgpt.com/docs/agent-configuration/agents-md)
+uses one nonempty file in Codex home, preferring `AGENTS.override.md` to
+`AGENTS.md`. It then walks from the project root, normally the nearest Git
+root, to the launch directory. Per directory the same preference applies,
+then configured fallback names. Closer guidance takes precedence. The
+default project budget is 32 KiB. Without a root only the launch directory
+is checked for project instructions.
+
+[OpenAI skill discovery](https://learn.chatgpt.com/docs/build-skills)
+includes `.agents/skills` along the path up to the repository root, plus
+user, admin and bundled skills. Same-name entries can coexist. Inspect
+`/skills` or type `$` to check the source. Try `$trace-runtime`,
+`$compare-results` or `$verify-change` with the concrete task. Implicit
+selection depends on context. From CLI 0.176.0 descriptions can be omitted
+by default, so the entry maps intents directly to names.
+
+## Claude Code
+
+[Anthropic instruction discovery](https://code.claude.com/docs/en/memory)
+combines managed, user and project guidance. Ancestor files can cross Git
+boundaries. Within the directory chain closer instructions load later and
+local instructions can add another layer. Reconcile conflicts explicitly.
+Nested instructions can enter context as files are accessed.
+
+Since 2.1.277 the usual default can read `AGENTS.md` directly when there is
+no current or ancestor project Claude instruction file. This depends on mode,
+settings and built-in plugin availability. The one-line `@AGENTS.md` in
+`CLAUDE.md` makes the shared file available through the Claude import path,
+relative to its containing file. Use forward slashes on Windows. Imports
+outside the launch directory may require interactive approval. Managed-only
+settings or safe mode can suppress project content. Inspect `/memory` and
+`/context all` after launch.
+
+[Anthropic skill discovery](https://code.claude.com/docs/en/skills)
+uses `.claude/skills` up to the repository root, with nested discovery as
+work proceeds. For same-name skills, enterprise settings outrank personal
+then project scope. Avoid reserved names including `synced` and
+`anthropic-skills`. Inspect `/skills`. Try `/trace-runtime`, `/compare-results`
+or `/verify-change` with a task. Claude can also select a matching skill.
+The generated ordinary files avoid junctions, Git symlink checkout settings
+and Windows privilege requirements.
+
+## Local observations on 2026-12-17
+
+Windows, Python 3.13.1, Git 2.48.1.windows.1, `core.symlinks=false`.
+At the time of these probes the workspace had no Git root. The initial Codex session contained both user
+coding guidelines and project instructions. No matching user Claude entry or
+same-name personal skill was found. The following isolated probes used
+temporary homes and local fixtures, without modifying either user profile.
+
+| Probe | Observed at V1 and V2 roots |
+| --- | --- |
+| `codex.cmd debug prompt-input probe`, npm 0.173.0 | One entry, three named skill listings including descriptions |
+| `codex.exe debug prompt-input probe`, editor binary 0.179.0-alpha.5.1 | One entry, three named skill listings without descriptions |
+| `claude -p`, 2.1.335, isolated local request capture | One entry in request content and all three skills in the initialization event |
+
+To repeat the Codex smoke check, use a disposable copy with an empty
+`CODEX_HOME`. Inspect only the project heading and skill-list entries.
+For Claude the probe used project settings only, no session persistence,
+an empty temporary `CLAUDE_CONFIG_DIR`, a dummy key and `ANTHROPIC_BASE_URL`
+pointing at a loopback stub. The stub counted known markers and rejected
+requests with HTTP 400. The nonzero exit was expected. No real inference,
+interactive approval, account-specific settings or model response was tested.
+
+Starting instead in an empty nested Git repository under V2, neither Codex
+binary saw the parent entry or skills. Claude listed no parent skills. A
+parent Claude text marker arrived but its external import did not in this
+noninteractive probe. Removing the parent bridge in the disposable copy
+allowed native parent `AGENTS.md` to appear. Install at each independent root,
+check ancestors and verify discovery there. Prefer sibling projects when
+practical. If selection fails, inspect effective settings and explicitly open
+the installed entry and relevant skill before proceeding.
+
+With V2 installed in the nested repository, preview, apply and preview
+reported 10, 10 and 0 changes. Both Codex binaries and the Claude probe
+then showed one entry and all three skill names from that launch root.
