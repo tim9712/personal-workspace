@@ -59,21 +59,22 @@ class AgentTests(unittest.TestCase):
                     (self.root / client / TRACE).write_bytes(original.replace(field, replacement, 1))
                 self.cli("check", status=1)
 
-    def test_broken_anchor_missing_skill_route_and_bad_import(self):
+    def test_broken_anchor_and_missing_skill_route_even_when_entry_mirrors_match(self):
         operations = b"[Operations](.agents/references/engineering.md#operations)"
         for path, old, new in (
             ("AGENTS.md", b"#operations", b"#absent"),
             ("AGENTS.md", b"#operations", b"#change"),
             ("AGENTS.md", operations, b"See the guide"),
             ("AGENTS.md", b"trace-runtime/SKILL.md", b"verify-change/SKILL.md"),
-            ("CLAUDE.md", b"@AGENTS.md", b"AGENTS.md"),
         ):
             with self.subTest(old=old):
                 original = self.runtime[Path(path)]
                 self.assertIn(old, original)
-                (self.root / path).write_bytes(original.replace(old, new))
+                for name in (path, "CLAUDE.md"):
+                    (self.root / name).write_bytes(original.replace(old, new))
                 self.cli("check", status=1)
-                (self.root / path).write_bytes(original)
+                for name in (path, "CLAUDE.md"):
+                    (self.root / name).write_bytes(original)
         (self.root / "README.md").write_bytes(b"[guide](missing.md)")
         self.cli("check", status=1)
 
@@ -90,7 +91,8 @@ class AgentTests(unittest.TestCase):
             entry.write_bytes(self.runtime[Path("AGENTS.md")] + link.encode())
             mirror = self.root / ".claude" / relative
             if name == "inspect-input":
-                self.cli("sync", "--apply")
+                old = hashlib.sha256(self.runtime[Path("CLAUDE.md")]).hexdigest()
+                self.cli("sync", "--apply", "--replace", old)
                 self.assertEqual(mirror.read_bytes(), source.read_bytes())
                 self.cli("check")
             else:
@@ -99,6 +101,22 @@ class AgentTests(unittest.TestCase):
                 source.unlink()
                 source.parent.rmdir()
                 entry.write_bytes(self.runtime[Path("AGENTS.md")])
+
+    def test_entry_migration_requires_review_and_can_recreate_missing_copy(self):
+        mirror = self.root / "CLAUDE.md"
+        old = b"@AGENTS.md\n"
+        mirror.write_bytes(old)
+        before = files(self.cwd)
+        self.cli("check", status=1)
+        self.cli("sync")
+        self.cli("sync", "--apply", status=1)
+        self.cli("install", self.project, "--apply", status=1)
+        self.assertEqual(files(self.cwd), before)
+        self.cli("sync", "--apply", "--replace", hashlib.sha256(old).hexdigest())
+        self.assertEqual(mirror.read_bytes(), (self.root / "AGENTS.md").read_bytes())
+        mirror.unlink()
+        self.cli("sync", "--apply")
+        self.cli("check")
 
     def test_sync_requires_all_current_digests_before_any_write(self):
         mirror = self.root / ".claude/skills"
@@ -191,3 +209,20 @@ class AgentTests(unittest.TestCase):
         before = files(self.project)
         self.cli("install", self.project, "--apply")
         self.assertEqual(files(self.project), before | self.runtime)
+
+    def test_nested_and_indented_skill_conflicts_abort_preview_and_apply(self):
+        for folder, field in (
+            ("group/local", "name: trace-runtime"),
+            ("extra", "  name: verify-change"),
+            ("another", "name: >-\n  compare-results"),
+        ):
+            with self.subTest(folder=folder):
+                skill = self.project / ".agents/skills" / folder / "SKILL.md"
+                skill.parent.mkdir(parents=True)
+                pad = "  " if field.startswith("  ") else ""
+                skill.write_text(f"---\n{field}\n{pad}description: Local.\n---\nLocal.", encoding="utf-8")
+                before = files(self.cwd)
+                self.cli("install", self.project, status=1)
+                self.cli("install", self.project, "--apply", status=1)
+                self.assertEqual(files(self.cwd), before)
+                skill.unlink()

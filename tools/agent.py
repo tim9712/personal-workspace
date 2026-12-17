@@ -1,4 +1,4 @@
-"""Check the portable agent runtime, generate Claude mirrors or install a snapshot."""
+"""Validate the workspace, generate Claude mirrors or install a portable snapshot."""
 
 import argparse
 import hashlib
@@ -16,7 +16,7 @@ MIRRORS = Path(".claude/skills")
 REFERENCES = Path(".agents/references")
 ENGINEERING = REFERENCES / "engineering.md"
 ENTRY = Path("AGENTS.md")
-BRIDGE = Path("CLAUDE.md")
+CLAUDE = Path("CLAUDE.md")
 CORE = {"trace-runtime", "compare-results", "verify-change"}
 YAML_LITERALS = {"true", "false", "null", "yes", "no", "on", "off"}
 RESERVED_NAMES = YAML_LITERALS | {"synced", "anthropic-skills"}
@@ -109,8 +109,7 @@ def snapshot() -> dict[Path, bytes]:
         return body
 
     read(ENTRY)
-    if read(BRIDGE).strip() != "@AGENTS.md":
-        raise ValueError("expected CLAUDE.md to import AGENTS.md")
+    files[CLAUDE] = files[ENTRY]
     ordinary(ROOT / REFERENCES)
     for path in sorted((ROOT / REFERENCES).glob("*.md")):
         read(path.relative_to(ROOT))
@@ -141,28 +140,36 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def check_local_names(root, files):
-    """Check ordinary top-level name fields without loading third-party skill bodies."""
-    names = {p.parent.name for p in files if p.name == "SKILL.md"}
+def check_local_names(root, names, *, installing=False):
+    """Inspect grouped skills too. Never follow redirected skill directories."""
     for base in (SKILLS, MIRRORS):
-        if not ordinary(root / base):
-            continue
-        for folder in (root / base).iterdir():
-            if folder.name in names or not ordinary(folder) or not folder.is_dir():
-                continue
+        directory = root / base
+        pending = [directory] if ordinary(directory) else []
+        while pending:
+            folder = pending.pop()
+            for item in folder.iterdir():
+                if ordinary(item) and item.is_dir():
+                    pending.append(item)
             source = folder / "SKILL.md"
             if not ordinary(source):
                 continue
+            if installing and folder.parent == directory and folder.name in names:
+                continue  # Exact destination bytes are checked in preflight.
+            if folder.name in names:
+                raise ValueError(f"competing skill directory: {source}")
             with source.open(encoding="utf-8-sig") as stream:
                 if stream.readline().strip() != "---":
                     continue
                 for line in stream:
-                    if line.rstrip() == "---":
+                    if line.strip() == "---":
                         break
-                    match = re.fullmatch(r"""['"]?name['"]?\s*:\s*['"]?([\w-]+)['"]?\s*(?:#.*)?""",
-                                         line.rstrip())
-                    if match and match[1] in names:
-                        raise ValueError(f"competing skill named {match[1]} in {source}")
+                    field = re.match(r"""^\s*(?:name|'name'|"name")\s*:\s*(.*)$""", line)
+                    if field:
+                        match = re.fullmatch(r"""(['"]?)([\w-]+)\1\s*(?:#.*)?""", field[1])
+                        if not match:
+                            raise ValueError(f"review unsupported skill name: {source}")
+                        if match[2] in names:
+                            raise ValueError(f"competing skill named {match[2]} in {source}")
 
 
 def preflight(root, files, sync=False):
@@ -173,7 +180,8 @@ def preflight(root, files, sync=False):
         if ordinary(root / shadow):
             raise ValueError(f"review competing instructions first: {root / shadow}")
     if root != ROOT:
-        check_local_names(root, files)
+        check_local_names(root, {p.parent.name for p in files if p.name == "SKILL.md"},
+                          installing=True)
     changes = []
     for relative, data in files.items():
         path = root / relative
@@ -230,10 +238,10 @@ def main():
         command.add_argument("--apply", action="store_true", help="write the previewed changes")
     args = parser.parse_args()
     files = snapshot()
-    mirrors = {p: data for p, data in files.items() if MIRRORS in p.parents}
+    mirrors = {p: data for p, data in files.items() if MIRRORS in p.parents or p == CLAUDE}
     ordinary(ROOT / MIRRORS)
     if (ROOT / MIRRORS).exists():
-        extra = {d.name for d in (ROOT / MIRRORS).iterdir()} - {p.parent.name for p in mirrors}
+        extra = {d.name for d in (ROOT / MIRRORS).iterdir()} - {p.parent.name for p in mirrors if p != CLAUDE}
         if extra:
             raise ValueError(f"unmanaged Claude entries, review manually: {sorted(extra)}")
     if args.command == "sync":
@@ -243,7 +251,7 @@ def main():
             raise ValueError("missing mirrors, preview sync")
         if args.command == "check":
             check_docs(files)
-            print(f"OK. {len(mirrors)} skill pairs, {len(files)} runtime files")
+            print(f"OK. {len(mirrors) - 1} skill pairs, {len(files)} runtime files")
             return
         changes = preflight(Path(os.path.abspath(args.project)), files)
     for path, _, previous in changes:

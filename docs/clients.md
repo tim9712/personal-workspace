@@ -33,10 +33,10 @@ Nested instructions can enter context as files are accessed.
 
 Since 2.1.277 the usual default can read `AGENTS.md` directly when there is
 no current or ancestor project Claude instruction file. This depends on mode,
-settings and built-in plugin availability. The one-line `@AGENTS.md` in
-`CLAUDE.md` makes the shared file available through the Claude import path,
-relative to its containing file. Use forward slashes on Windows. Imports
-outside the launch directory may require interactive approval. Managed-only
+settings and built-in plugin availability. V2.1 generates `CLAUDE.md` from
+`AGENTS.md` in the same directory. This avoids an external import when
+launching below that directory. Edit only the source and use `sync` to
+review changes to all generated files. Managed-only
 settings or safe mode can suppress project content. Inspect `/memory` and
 `/context all` after launch.
 
@@ -50,6 +50,8 @@ The generated ordinary files avoid junctions, Git symlink checkout settings
 and Windows privilege requirements.
 
 ## Local observations on 2026-12-17
+
+The following V1/V2 observations predate the change to full entry mirrors.
 
 Windows, Python 3.13.1, Git 2.48.1.windows.1, `core.symlinks=false`.
 At the time of these probes the workspace had no Git root. The initial Codex session contained both user
