@@ -48,6 +48,33 @@ automatically. It grants no write permission and does not retry or log input.
 For Git pre-commit, the direct check is usable as a local opt-in guard. It
 sees the working tree, which can differ from staged files.
 
+## V3.1 optional collaboration
+
+Use the same project entry in a standalone CLI or an installed snapshot.
+Ask in ordinary language, for example "Work alone" or "Use up to two
+read-only workers if useful. Have a fresh Claude session verify the final
+tree." Only request clients available in that environment. For assignments
+and recovery follow [Delegation](../.agents/references/engineering.md#delegation).
+This keeps project rules portable across clients and leaves scheduling,
+approvals and personal preferences with the host.
+
+When using Orca, read the installed `orca-cli` and `orchestration` guides.
+Confirm the selected workspace in the receipt and inside the worker.
+For a dirty target, a new session must see the integrated files, including
+local inputs. A new checkout at the base commit will miss those edits.
+Reopen after instruction changes. Without a reliable fresh worker, use the
+[acceptance handoff](../AGENTS.md#acceptance-handoff) in a new session.
+
+On Windows, run the native executable from disposable storage with an
+explicit workspace where supported to keep runtime logs out of the tree.
+Use a quoted `--body` for simple messages or a supported file option with
+a real temporary file for complex text. Do not assume `/proc/self/fd/0`.
+If Git rejects a different owner, verify the path and ownership first.
+For a trusted checkout only, scope the exception to each command, for
+example `git -c safe.directory=D:/verified/worktree status --short`.
+Check the exit code before interpreting output. This grants no write
+access and requires no global configuration change.
+
 ## Codex
 
 [OpenAI instruction discovery](https://learn.chatgpt.com/docs/agent-configuration/agents-md)

@@ -26,7 +26,8 @@ failure and new success and retain a focused regression test.
 
 ## Change
 
-For substantial work, use the existing task record for a short design. Describe
+Treat cross-module changes, contract changes and high-risk work as substantial.
+Use the existing task record for a short design when available. Describe
 the problem, current and proposed behavior, scope, affected callers, ownership,
 dependency direction, alternatives, executable acceptance examples, migration
 and rollback. Explain the boundaries before implementation. Preserve durable
@@ -36,14 +37,20 @@ architectural choices and rationale in a decision record.
   implementation where possible. Justify each abstraction by a current need.
   Keep functions cohesive and distinct rules separate even if their code looks
   similar. Separate core rules from conversion, I/O, orchestration and display.
-  Connect external dependencies at entry points.
+  Connect external dependencies at entry points. Keep consumer policy out of
+  shared primitives. Prefer direct control flow to forwarding layers or
+  speculative frameworks. Split by responsibility, not a line count.
+  Check how replacing a source or changing a rule would affect callers.
 - Specify inputs, outputs, nullability, side effects and failures. For data,
   define grain, identifiers, units and ordering. Handle expected failures
-  explicitly, surface programming errors and retry only with a recovery strategy.
+  explicitly. Never hide programming errors or report success on failure.
+  Retry only with a recovery strategy. Use types to distinguish concepts
+  such as amounts and rates.
 - Give state one owner and update boundary. Prefer computed values. For caches,
   define the source, synchronization direction, invalidation and rebuild. Name
   who creates, borrows and closes resources. For asynchronous work specify thread
-  ownership, ordering, cancellation and late callback handling.
+  ownership, ordering, cancellation and late callback handling. Keep
+  synchronous work simple.
 - For API or schema changes check types, configuration, registrations,
   serialization, documentation and tests. Explain breaking changes and migration.
   Identify remaining users of old paths and set removal conditions for temporary
@@ -52,9 +59,11 @@ architectural choices and rationale in a decision record.
 - Keep structural, formula, schema and behavior changes separately reviewable.
   Verify each independently even when shipped together. Use `compare-results`
   for fixed-input refactor equivalence and independent expectations for changed
-  rules. Test public contracts, boundaries and downstream effects through the
-  normal entry point. Confirm test discovery and CI wiring. Report local checks
-  and observed CI status separately.
+  rules. For formula changes establish units, conventions and justified
+  tolerances before comparison. Check a hand calculation or independent
+  reference even if both versions agree. Test public contracts, boundaries
+  and downstream effects through the normal entry point. Confirm test discovery
+  and CI wiring. Report local checks and observed CI status separately.
 
 ## Operations
 
@@ -71,17 +80,82 @@ results without duplicates. Record exercised run and recovery commands.
 
 ## Delegation
 
-Use one agent for routine or tightly coupled work. When permitted and available,
-delegate only if parallel investigation, isolated implementation, independent
-calculation or fresh review justifies coordination cost. Limit agents, time,
-context and permissions to the task. Avoid recursive delegation.
+Stay solo for lookups, explanations, small edits and serial investigations.
+Complexity alone does not justify parallel work. Consider independent searches,
+alternative designs, separate modules, a second calculation or fresh acceptance
+when the expected reduction in delay or error outweighs context, quota,
+coordination and collision costs. Check dependencies, available tools and
+permissions. If delegation is unavailable, proceed solo where safe and
+disclose unmet requests for parallel or independent work.
 
-Agree shared contracts and acceptance examples first. Assign each worker a
-bounded question, inputs, allowed actions and exclusive write scope. Reserve
-shared files for the integrator. Give independent reviewers original requirements
-and evidence sources without the implementer's verdict.
+### Authority and assignments
 
-Require locations, versions, commands, observations and uncertainties in returns.
-Resolve disagreements against the relevant specification or controlled probe.
-The lead owns integration, reviews the combined diff, exercises cross-component
-contracts and reruns end-to-end checks before reporting.
+The coordinator translates the user's goal into observable criteria and
+owns dependency planning, resource limits, integration and delivery.
+Respect the user's choice of solo mode, automatic delegation, concurrency,
+clients, models and forbidden actions.
+Project guidance grants no permission. Within a task already authorized for
+delegation, allocate work without asking again. Respect platform approvals.
+Pause affected work and obtain user approval before new costs, wider access,
+additional sensitive data, changed business definitions or other scope extensions.
+
+Give each worker the objective, baseline and path, inputs, allowed actions,
+exclusive write scope (empty for review), shared boundaries, evidence required
+and stop conditions. Include time and resource limits. Workers report blockers
+to the coordinator. They must not change policy, expand scope, alter shared
+contracts without assignment or write another worker's files. Commit or
+publish only under explicit authorization. Include paths, versions, commands,
+observations and uncertainties in each report.
+
+- Research workers return findings, sources, assumptions, unknowns and
+  reproducible checks without edits.
+- Implementation workers return actual changes by path, tests and observations,
+  open issues, downstream impact and integration notes.
+- Verification workers use the acceptance prompt and `verify-change` read-only.
+  Return criterion results and evidence to the coordinator. Leave fixes to
+  implementers.
+
+### Integration and acceptance
+
+Agree interfaces, schemas, units and acceptance examples first. Give shared
+contracts one writer, normally the coordinator. Start dependent work only
+after checking its prerequisites. Dispatch independent parallel tasks
+before waiting for results. Split overlapping writes by responsibility or
+serialize them. If parallel edits must overlap, isolate worktrees and
+agree the integration order and compatibility tests before launch. Check
+semantic conflicts even when files merge cleanly.
+
+Validate reports against the actual inputs, versions and artifacts. Resolve
+disagreements by specification or controlled reproduction, never by vote.
+Escalate unresolved decisions to the user. Task success only records execution.
+Review the combined diff, exercise shared contracts and rerun end-to-end checks
+on the integrated result. Assess correctness against independent expectations.
+
+Freeze writes during acceptance. Identify the commit or the exact working tree
+including staged, unstaged and relevant untracked inputs. Record content hashes
+when HEAD alone is insufficient. Confirm the verifier sees those inputs and
+recheck them at the end. Use a new session and a verifier who did not implement
+this version. Exclude prior conversations, verdicts and leading summaries.
+If independence or visibility is uncertain, use the manual handoff. If inputs
+change, identify the new target and repeat affected verification.
+
+### Recovery and cleanup
+
+Check worker, task and dispatch records before recovery. Distinguish failure
+to create a worker from failure to become ready. A timeout or missing message
+alone proves neither execution failure nor exit. If liveness is unknown,
+stop automatic recovery and report the uncertainty. Never reassign a live
+or uncertain writer's scope.
+
+For completed work with a missing report, preserve artifacts and restore
+communication first. Match late or duplicate reports by task, attempt and
+target. Integrate each result once and investigate inconsistent evidence.
+After confirmed abnormal exit or execution failure, inspect partial work
+and recover only missing steps within budget. Retry only with a known remedy
+and a finite limit. Keep failed and unverified acceptance criteria visible
+through repair and independent retest.
+
+Keep logs, briefs and messages outside the project. Release only resources
+owned by this task. Verify release and actual exit separately from completion.
+Report retained resources, cleanup errors or unknown exit state and the safe
+next step. Respect permission limits.

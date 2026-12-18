@@ -133,6 +133,15 @@ with patch.object(os, 'replace', interrupt):
         self.cli("install", status=2)
         self.assertEqual(files(self.cwd), before)
 
+    def test_delegation_is_complete_and_loaded_separately(self):
+        delegation = self.cli("context", "engineering", "delegation").stdout
+        change = self.cli("context", "engineering", "change").stdout
+        self.assertIn(b"## Delegation", delegation)
+        self.assertIn(b"### Recovery and cleanup", delegation)
+        self.assertNotIn(b"## Change", delegation)
+        self.assertIn(b"## Change", change)
+        self.assertNotIn(b"## Delegation", change)
+
     def test_targeted_doctor_and_sections_do_not_traverse_siblings(self):
         for name in ("alpha", "other"):
             self.cli("new-project", name, "--apply")

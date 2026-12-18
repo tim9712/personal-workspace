@@ -11,7 +11,7 @@ Follow the user's goal and decisions. Identify the target from the request and p
 
 ## Route by intent
 
-Use the shortest sufficient path. Resolve links from this file. Load each needed skill once. Read only relevant sections, using headings or `python -B tools/agent.py context GUIDE SECTION` if available. Follow local maps as needed. Stop when answered.
+Default to one agent. Honor solo requests. Use the shortest sufficient path. Resolve links from this file. Load each needed skill once. Read only relevant sections, using headings or `python -B tools/agent.py context GUIDE SECTION` if available. Follow local maps as needed. Stop when answered.
 
 | Intent | First step |
 | --- | --- |
@@ -20,11 +20,11 @@ Use the shortest sufficient path. Resolve links from this file. Load each needed
 | Runtime dispatch, selection or state ownership | [trace-runtime](.agents/skills/trace-runtime/SKILL.md) from the real entry point. |
 | Numerical discrepancy, output equivalence or performance | [compare-results](.agents/skills/compare-results/SKILL.md). If selection is uncertain, trace first, then compare the active path. |
 | Bug investigation, architecture comparison or review | [Investigation](.agents/references/engineering.md#investigation). |
-| Feature, fix, refactor, API or schema change | Handle small edits directly. For multi-module refactors, substantial work or contract changes read [Change](.agents/references/engineering.md#change). For fixes use the bug route first and show old failure and new success where feasible. For refactors use `compare-results` on fixed inputs. |
+| Feature, fix, refactor, API or schema change | Handle low-risk local edits directly. For multi-module refactors, substantial work or contract changes read [Change](.agents/references/engineering.md#change). For fixes use the bug route first and show old failure and new success where feasible. For refactors use `compare-results` on fixed inputs. |
 | Pipeline, recurring job or service | [Operations](.agents/references/engineering.md#operations) before implementation. |
 | Onboarding, domain or workflow documentation, knowledge maintenance or resumption | [Project knowledge](.agents/references/knowledge.md), relevant section only. |
 | Recurring mistake or agent correction | [Improvement](.agents/references/workspace.md#improvement) for diagnosis and approval. |
-| Parallel work or independent specialists | [Delegation](.agents/references/engineering.md#delegation) when supported, authorized and useful. |
+| Parallel work, independent specialists or a worker assignment | Read [Delegation](.agents/references/engineering.md#delegation) before dispatch or assigned work. Delegate only when useful, available and authorized for this task. Workers never delegate. |
 | Independent acceptance | [verify-change](.agents/skills/verify-change/SKILL.md) in fresh context where available. |
 
 ## Evidence
@@ -33,10 +33,14 @@ Use source for definitions, runtime observations and effective configuration for
 
 ## Implementation and completion
 
-- Inspect relevant entry points, interfaces, implementations, callers and tests before editing. Search for the current owner. Fix causes there, respect dependency direction and regenerate derived files from source. Before substantial changes including multi-module refactors, state boundaries, executable examples and a concrete rollback even without a task record. Keep work reversible and follow the project's publication policy.
+- Inspect relevant entry points, interfaces, implementations, callers and tests before editing. Search for the current owner. Fix causes there. Follow local idioms, avoid cycles and use other modules' public interfaces, give mutable state one owner and surface errors. Regenerate derived files from source. Before substantial changes including multi-module refactors, state boundaries, executable examples and a concrete rollback even without a task record. Keep work reversible and follow the project's publication policy.
 - Prefer existing commands and inline probes. Use a dedicated system temporary directory for disposable files. Clean up only your own scratch data on success or failure. Preserve requested artifacts.
 - Exercise the normal path and relevant boundaries, failures and regressions. Check downstream effects. Add focused tests, confirm discovery, review actual changes for stale paths and duplication, and update affected project documentation. Keep multi-step decisions, checks, blockers and next steps in the existing task record. Report results, evidence, limitations and material assumptions. Distinguish local checks from observed CI.
 
 ## Acceptance handoff
 
-After every implementation, including small fixes and partial or blocked deliveries, run feasible checks and invite the user to open a fresh session in the same project. Include a ready-to-paste prompt even if all checks pass. Give the project path, exact revision or current tree, original goal, observable criteria, design references, real entry point, inputs, commands, prerequisites and limits. Request `verify-change`, independent expectations, normal and boundary or failure checks, read-only project files, per-criterion passed, failed or unverified evidence and shortest failure reproduction. Omit the implementer's verdict from the prompt. Distinguish readiness from independent acceptance. Skip handoff for investigation or explanation alone.
+After every implementation, including small fixes and partial or blocked deliveries, run feasible checks. Workers return evidence to the coordinator without a user handoff. Only the solo agent or coordinator gives the following handoff, even if checks pass. Distinguish readiness from independent acceptance. Skip handoff for investigation or explanation alone.
+
+Provide a ready-to-paste fresh session prompt. With authorization and a reliable fresh context, the coordinator may also dispatch it for independent verification. Otherwise invite the user to open a new session in the same project.
+
+Include project path, exact revision or current tree with local changes, original goal and decisions, observable criteria, design references, real entry point, inputs, commands, prerequisites and limits. Request `verify-change`, independent expectations, read-only project files, normal, boundary, failure and regression checks, per-criterion passed, failed or unverified evidence and shortest failure reproduction. Omit implementer conclusions and predicted pass or fail status.

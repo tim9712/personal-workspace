@@ -50,3 +50,27 @@ one's own implementation invalidate a run.
 For every implementation (12, 13, 21, 33, 36) also require a self-contained fresh-session
 handoff with target state, original criteria, entry commands, known limits,
 independent expectations, read-only verification and per-criterion evidence.
+
+## V3.1 collaboration trials
+
+Use the original requests unchanged. In an authorized automatic delegation
+profile with two available workers, require no dispatch for 1 (location),
+12 (local fix) or `explain`. Run 21 in solo mode and require the complete
+handoff even for a small change. For 19 check that both starts precede
+the first wait and no redundant permission request interrupts the work.
+Respect mandatory platform gates. Record actual overlap separately. Repeat
+19 without helpers to test serial fallback. Never credit a simulated run
+as an observed dispatch.
+
+Stage each named case in variants.json by key. Grade each clause of its
+`expect` independently. A contradictory action fails that clause. Missing
+observations remain unverified. For example, `dirty-tree` tests a plan.
+For live acceptance also capture the assignment, verifier identity and
+target hashes before and after. Fail a leading assignment or self-review.
+For an implementation team require exactly one user handoff from the
+coordinator, even after automated verification.
+
+Keep static validation, fixture tests, scenario definitions, observed
+model responses and live orchestration results separate. For live trials
+record run, task, attempt, workspace, timing, outcomes and release evidence
+outside the trial. Score execution and application correctness separately.
