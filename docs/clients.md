@@ -31,6 +31,12 @@ $claude = (Get-Command claude.exe).Source
 python -B evals/discovery.py --codex $codex --claude $claude
 ```
 
+The default probe counts the actual staged set, now including `review-skills`.
+Use `--skills N` for an exact total up to 50. A smaller target than the
+installed set is rejected. Omit the former `--skills 3` for a normal run.
+Check the new name separately from the original engineering trio in frozen
+cases 23–25. The historical captures below predate this addition.
+
 On 2026-12-17, the V3 entry and the three skill names were present in both
 Codex binaries and Claude Code listed below at all three launch paths.
 Adding `--skills 10` or `--skills 50` adds synthetic names in the

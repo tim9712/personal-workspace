@@ -142,6 +142,27 @@ with patch.object(os, 'replace', interrupt):
         self.assertIn(b"## Change", change)
         self.assertNotIn(b"## Delegation", change)
 
+    def test_skill_review_and_tool_guidance_are_portable_and_scoped(self):
+        excerpt = self.cli("context", "engineering", "tools").stdout
+        self.assertIn(b"## Tools", excerpt)
+        self.assertNotIn(b"## Change", excerpt)
+        self.cli("install", self.project, "--apply")
+        self.assertFalse((self.project / "tools").exists())
+        for client in (".agents", ".claude"):
+            skill = self.project / client / "skills/review-skills/SKILL.md"
+            links = re.findall(r"\]\(([^)]+)\)", skill.read_text(encoding="utf-8"))
+            for link in links:
+                target = (skill.parent / link.partition("#")[0]).resolve(strict=True)
+                self.assertTrue(target.is_relative_to(self.project.resolve()))
+        self.cli("new-project", "sample", "--apply")
+        local = self.root / "projects/sample/.agents/skills/group/audit/SKILL.md"
+        local.parent.mkdir(parents=True)
+        local.write_bytes(b"---\nname: review-skills\ndescription: Custom.\n---\nLocal.")
+        before = files(self.root)
+        for command in ("check", "sync"):
+            self.assertIn(b"competing skill named review-skills", self.cli(command, status=1).stderr)
+        self.assertEqual(files(self.root), before)
+
     def test_targeted_doctor_and_sections_do_not_traverse_siblings(self):
         for name in ("alpha", "other"):
             self.cli("new-project", name, "--apply")
@@ -479,6 +500,8 @@ with patch.object(os, 'replace', interrupt):
             ("AGENTS.md", b"[Workspace](.agents/references/workspace.md)", b"See workspace"),
             ("AGENTS.md", b"workspace.md#improvement", b"workspace.md#scope"),
             ("AGENTS.md", b"trace-runtime/SKILL.md", b"verify-change/SKILL.md"),
+            ("AGENTS.md", b"Skill review", b"Unrelated"),
+            ("AGENTS.md", b"review-skills/SKILL.md", b"compare-results/SKILL.md"),
         ):
             with self.subTest(old=old):
                 original = self.runtime[Path(path)]

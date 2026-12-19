@@ -16,7 +16,6 @@ from workspace import (CLAUDE, ENTRY, MIRRORS, REFERENCES, SKILLS, check_scope,
 
 ROOT = Path(__file__).resolve().parents[1]
 ENGINEERING = REFERENCES / "engineering.md"
-CORE = {"trace-runtime", "compare-results", "verify-change"}
 YAML_LITERALS = {"true", "false", "null", "yes", "no", "on", "off"}
 RESERVED_NAMES = YAML_LITERALS | {"synced", "anthropic-skills"}
 LINK = re.compile(r"\[([^\]\n]+)\]\(([^)\n]+)\)")
@@ -30,6 +29,7 @@ def check_entry(entry: str):
         "Runtime dispatch": SKILLS / "trace-runtime/SKILL.md",
         "Numerical discrepancy": SKILLS / "compare-results/SKILL.md",
         "Independent acceptance": SKILLS / "verify-change/SKILL.md",
+        "Skill review": SKILLS / "review-skills/SKILL.md",
         "Bug investigation": f"{ENGINEERING.as_posix()}#investigation",
         "Feature, fix": f"{ENGINEERING.as_posix()}#change",
         "Pipeline,": f"{ENGINEERING.as_posix()}#operations",
@@ -169,9 +169,6 @@ def snapshot() -> dict[Path, bytes]:
                 check_skill(path, body)
             files[MIRRORS / path.relative_to(SKILLS)] = data
     files[CLAUDE] = files[ENTRY]
-    names = skill_names(files)
-    if not CORE <= names:
-        raise ValueError(f"missing core skills: {sorted(CORE - names)}")
     check_links(files, set(files))
     return files
 

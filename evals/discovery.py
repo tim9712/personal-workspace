@@ -90,11 +90,30 @@ def observations(root, payload, member):
     return failures
 
 
+def prepare_skills(root, requested):
+    """Use the staged set by default. Only add names for larger stress runs."""
+    actual = len(list((root / ".agents/skills").glob("*/SKILL.md")))
+    if requested is None:
+        return actual
+    if requested < actual:
+        raise ValueError(f"requested {requested} skills but the framework already has {actual}")
+    for i in range(actual, requested):
+        name = f"sample-task-{i:02}"
+        for client in (".agents", ".claude"):
+            folder = root / client / "skills" / name
+            folder.mkdir()
+            (folder / "SKILL.md").write_text(
+                f"---\nname: {name}\ndescription: Identify input {i} in local trials.\n---\n"
+                f"Private example for {name} only.\n", encoding="utf-8")
+    return requested
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--codex", action="append", default=[], type=Path, help="trusted native CLI executable")
     parser.add_argument("--claude", type=Path, help="trusted CLI with loopback support")
-    parser.add_argument("--skills", type=int, choices=(3, 10, 50), default=3)
+    parser.add_argument("--skills", type=int, choices=range(1, 51), metavar="N",
+                        help="total including staged skills (up to 50). Omit for the real set")
     args = parser.parse_args()
     clients = [("codex", path.resolve()) for path in args.codex]
     if args.claude:
@@ -106,14 +125,7 @@ def main():
         root = Path(temp).resolve() / "trial"
         subprocess.run([sys.executable, "-B", HERE / "stage.py", "23", root],
                        check=True, stdout=subprocess.DEVNULL)
-        for i in range(3, args.skills):
-            name = f"sample-task-{i:02}"
-            for client in (".agents", ".claude"):
-                folder = root / client / "skills" / name
-                folder.mkdir()
-                (folder / "SKILL.md").write_text(
-                    f"---\nname: {name}\ndescription: Identify input {i} in local trials.\n---\n"
-                    f"Private example for {name} only.\n", encoding="utf-8")
+        count = prepare_skills(root, args.skills)
         subprocess.run(["git", "init", "-q", "-b", "main", root],
                        env=environment(root.parent / "git-home"), check=True)
         for index, (kind, exe) in enumerate(clients):
@@ -128,7 +140,7 @@ def main():
                                             env=env, cwd=root / launch, capture_output=True, timeout=45, check=True)
                     payload = json.loads(result.stdout)
                 failures = observations(root, payload, n > 0)
-                print(version, launch, "skills", args.skills, "; ".join(failures) if failures else "OK")
+                print(version, launch, "skills", count, "; ".join(failures) if failures else "OK")
                 failed |= bool(failures)
     return int(failed)
 

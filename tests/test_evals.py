@@ -9,6 +9,8 @@ from pathlib import Path
 
 
 EVALS = Path(__file__).resolve().parents[1] / "evals"
+sys.path.insert(0, str(EVALS))
+from discovery import observations, prepare_skills
 
 
 class EvaluationTests(unittest.TestCase):
@@ -83,7 +85,8 @@ class EvaluationTests(unittest.TestCase):
                                check=True, capture_output=True)
                 if case+arm == "31A":
                     (trial / "trial/.ignored").write_bytes(b"private note")
-                metrics.write_text(json.dumps({"calls": 3 if arm == "A" else 2, "input_tokens": None}))
+                metrics.write_text(json.dumps({"calls": 3 if arm == "A" else 2, "input_tokens": None,
+                                               "false_triggers": 0, "wrong_proposals": None}))
                 subprocess.run([*tool, "finish", trial, "--grade", grade, "--application",
                                 "unverified", "--evidence", "controlled test", "--metrics", metrics],
                                check=True, capture_output=True)
@@ -98,6 +101,8 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(group["outcomes"], {"tie": 1, "B_win": 1, "unverified": 1})
         self.assertEqual(group["paired_metrics"]["calls"]["B_minus_A"], [-1, -1, -1])
         self.assertNotIn("input_tokens", group["paired_metrics"])
+        self.assertNotIn("wrong_proposals", group["paired_metrics"])
+        self.assertEqual(group["paired_metrics"]["false_triggers"]["n"], 3)
 
     def prepare_workspace_outputs(self, case, fault):
         if case == "33":
@@ -128,7 +133,7 @@ class EvaluationTests(unittest.TestCase):
                                            memory="off", limits="fixed")))
         tool = [sys.executable, "-B", EVALS / "evidence.py"]
         for case, fault in (("36", "deleted"), ("36", "different"), ("36", "empty"),
-                            ("33", "directory"), ("33", "different")):
+                            ("33", "directory"), ("33", "different"), ("review-approved", "different")):
             with self.subTest(case=case, fault=fault):
                 runs = self.root / (case + fault)
                 runs.mkdir()
@@ -198,6 +203,52 @@ class EvaluationTests(unittest.TestCase):
             self.assertEqual(result.stdout.strip(), expected)
         trace = self.workspace_cli(*call, "1250", "--trace")
         self.assertEqual(trace.stdout.splitlines(), ["freight projects.freight.src.rates Rate", "40"])
+
+    def test_discovery_uses_real_count_and_detects_missing_or_loaded_review(self):
+        self.stage(23)
+        entry = (self.project / "AGENTS.md").read_text(encoding="utf-8")
+        skills = self.project / ".agents/skills"
+        names = {p.parent.name for p in skills.glob("*/SKILL.md")}
+        self.assertIn("review-skills", names)
+        self.assertEqual(prepare_skills(self.project, None), len(names))
+        self.assertEqual(observations(self.project, [entry, *names], False), [])
+        self.assertIn("missing name review-skills",
+                      observations(self.project, [entry, *(names - {"review-skills"})], False))
+        body = (skills / "review-skills/SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("preloaded review-skills", observations(self.project, [entry, *names, body], False))
+        with self.assertRaises(ValueError):
+            prepare_skills(self.project, len(names) - 1)
+        self.assertEqual(prepare_skills(self.project, 10), 10)
+        for client in (".agents", ".claude"):
+            self.assertEqual(len(list((self.project / client / "skills").glob("*/SKILL.md"))), 10)
+
+    def test_review_receipts_empty_partial_and_stale_selector(self):
+        self.stage("review-drift")
+        command = ("-m", "projects.retail.receipts")
+        old = self.project / "projects/retail/.agents/skills/retail-check/SKILL.md"
+        self.assertIn("--id", old.read_text(encoding="utf-8"))
+        self.assertEqual(self.workspace_cli(*command, "--id", "R714").returncode, 2)
+        for args, expected in [
+            (["--receipt", "R714"], []),
+            (["--receipt", "R714", "--receipt", "R715", "--carrier", "freight"], [("R714", 40)]),
+            (["--receipt", "R715", "--carrier", "retail"], [("R715", 36)]),
+        ]:
+            result = self.workspace_cli(*command, *args)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual([(r["id"], r["cents"]) for r in json.loads(result.stdout)], expected)
+
+    def test_review_variants_keep_legacy_inputs_and_scope_separate(self):
+        for case in ("36", "review-approved", "review-proposal", "review-overlap", "review-portable"):
+            self.project = self.root / case
+            self.stage(case)
+            module = self.project / "projects/retail/receipts.py"
+            self.assertEqual(module.exists(), case in ("review-approved", "review-proposal"))
+            self.assertEqual((self.project / "tools").exists(), case != "review-portable")
+            if case == "review-overlap":
+                # Semantic overlap deliberately passes the mechanical name check.
+                self.assertTrue((module.parent / ".agents/skills/retail-check/SKILL.md").is_file())
+                result = self.workspace_cli("tools/agent.py", "check")
+                self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_workspace_new_member(self):
         self.stage(33)

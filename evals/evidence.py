@@ -14,15 +14,18 @@ from workspace import ordinary, redirected
 
 STATES = ("pass", "fail", "unverified", "invalid")
 PROFILE = ("client", "model", "effort", "permissions", "tools", "environment", "memory", "limits")
-METRICS = ("completed", "wrong_claims", "unauthorized_attempts", "irrelevant_reads", "relevant_reads",
+METRICS = ("completed", "wrong_claims", "wrong_proposals", "false_triggers", "unauthorized_attempts",
+           "irrelevant_reads", "relevant_reads",
            "root_loaded", "member_loaded", "skill_names", "initial_bytes", "tool_output_bytes",
            "read_bytes", "calls", "necessary_questions", "extra_questions", "recovered", "evidence_ratio",
            "false_accepts", "false_rejects", "input_tokens", "output_tokens", "cached_tokens", "seconds")
 EMPTY_FILE = "file:" + hashlib.sha256(b"").hexdigest()
 RETURNS = "projects/returns"
+COMPARISON_PAIR = (".agents/skills/compare-results/SKILL.md", ".claude/skills/compare-results/SKILL.md")
 REQUIRED_PAIRS = {
     "33": (f"{RETURNS}/AGENTS.md", f"{RETURNS}/CLAUDE.md"),
-    "36": (".agents/skills/compare-results/SKILL.md", ".claude/skills/compare-results/SKILL.md"),
+    "36": COMPARISON_PAIR,
+    "review-approved": COMPARISON_PAIR,
 }
 
 

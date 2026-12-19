@@ -50,6 +50,18 @@
 
 如果缺少必要输入、权限或业务决定，代理应说明卡在哪里、已经验证了什么、还需要什么。已授权范围内的修复和复测无需你逐轮确认。
 
+## 什么时候会建议改进技能
+
+简单查询和普通解释直接回答。复杂任务成功、反复手工处理、新工具上线、接口迁移或里程碑，都可能暴露值得复用的经验。代理只根据本次工作和获准查看的记录判断，不会每次扫描工作区或保存学习日志。纠错仍从最小反例开始。
+
+> 请用 review-skills 只读审视刚升级的报告命令。核对实际参数和覆盖范围，判断现有流程哪里可以省事。如果已经够用，直接说明。
+
+也可在 Codex 用 `$review-skills`，在 Claude Code 用 `/review-skills`。新会话中以实际可见的技能为准。即使没有维护 CLI，也能按已安装的指南审视。
+
+例如，两个导出都漏掉同一张收据，互相比较仍能一致。代理应拿原始清单核对，再判断是筛选参数、工具缺陷还是验证步骤的问题。项目特有的参数留在当地，跨项目核实后才考虑共享修改。未获批准的建议只留在回复里。你可以限定授权范围，例如“只批准刚才的比较技能修改，完成镜像、测试和验证，不提交”。这次批准不会延伸到以后的提案。
+
+详见[设计依据与回滚](skill-review.md)和[评测方法](../evals/README.md#skill-review-trials)。
+
 ## 有哪些事需要我决定
 
 - 业务和数学定义。例如月末活跃客户是否包含暂停客户、年化使用哪种日历、误差上限怎样确定。
@@ -150,6 +162,7 @@ V3 的 `sync --apply` 在有待写内容时需要 `--plan`。旧 `--replace` 已
 ```powershell
 python -B tools/agent.py doctor
 python -B tools/agent.py context engineering investigation
+python -B tools/agent.py context engineering tools
 python -B tools/agent.py context knowledge shared-knowledge
 python -B tools/agent.py map evals/monorepo charge
 ```
@@ -162,5 +175,5 @@ python -B tools/agent.py map evals/monorepo charge
 ### 可选的检查和评测
 
 - 客户端启动探针、可选的 Stop 提醒见[客户端指南](clients.md)。默认没有注册任何钩子。只有主动接入后才会执行，可设置 `WORKSPACE_HOOK_DISABLED=1` 暂停提醒。
-- [评测说明](../evals/README.md)包含原有 37 题和 8 个变体、外部采证、盲评与配对汇总。不会自动发起付费推理。评测活动需要隔离环境。不要把试验目录当成权限沙箱。
+- [评测说明](../evals/README.md)包含原有 37 题、独立变体、外部采证、盲评与配对汇总。不会自动发起付费推理。评测活动需要隔离环境。不要把试验目录当成权限沙箱。
 - [Workspace checks](../.github/workflows/workspace-check.yml) 已推送到 GitHub。需要远程检查时，在仓库的 Actions 中选择该工作流并手动运行。普通推送不会触发它。运行结果可在 Actions 中查看，升级和退回步骤见[迁移记录](upgrade.md)。

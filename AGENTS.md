@@ -24,6 +24,7 @@ Default to one agent. Honor solo requests. Use the shortest sufficient path. Res
 | Pipeline, recurring job or service | [Operations](.agents/references/engineering.md#operations) before implementation. |
 | Onboarding, domain or workflow documentation, knowledge maintenance or resumption | [Project knowledge](.agents/references/knowledge.md), relevant section only. |
 | Recurring mistake or agent correction | [Improvement](.agents/references/workspace.md#improvement) for diagnosis and approval. |
+| Skill review or material workflow opportunity | [review-skills](.agents/skills/review-skills/SKILL.md) once for the affected work. Never trigger a review from itself. |
 | Parallel work, independent specialists or a worker assignment | Read [Delegation](.agents/references/engineering.md#delegation) before dispatch or assigned work. Delegate only when useful, available and authorized for this task. Workers never delegate. |
 | Independent acceptance | [verify-change](.agents/skills/verify-change/SKILL.md) in fresh context where available. |
 
@@ -33,6 +34,8 @@ Use source for definitions, runtime observations and effective configuration for
 
 ## Implementation and completion
 
+- In investigation and development find suitable project tools first. Consult [Tools](.agents/references/engineering.md#tools) before using unfamiliar or changed capabilities.
+- After complex successes, repeated work, tool or project changes and milestones, consider skill review only for concrete reuse, waste, drift or overlap already observed. No routine scans or reports.
 - Inspect relevant entry points, interfaces, implementations, callers and tests before editing. Search for the current owner. Fix causes there. Follow local idioms, avoid cycles and use other modules' public interfaces, give mutable state one owner and surface errors. Regenerate derived files from source. Before substantial changes including multi-module refactors, state boundaries, executable examples and a concrete rollback even without a task record. Keep work reversible and follow the project's publication policy.
 - Prefer existing commands and inline probes. Use a dedicated system temporary directory for disposable files. Clean up only your own scratch data on success or failure. Preserve requested artifacts.
 - Exercise the normal path and relevant boundaries, failures and regressions. Check downstream effects. Add focused tests, confirm discovery, review actual changes for stale paths and duplication, and update affected project documentation. Keep multi-step decisions, checks, blockers and next steps in the existing task record. Report results, evidence, limitations and material assumptions. Distinguish local checks from observed CI.

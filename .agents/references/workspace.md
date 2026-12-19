@@ -60,25 +60,39 @@ missed. Preserve the user's original goal and continue independent work.
 - For a code defect, use the local regression suite. For a missing project
   fact, update the project's map, test or scoped note during authorized work.
   A read-only task ends with findings only, including any proposed learning.
-- For a general failure identify the narrowest owner. A missing procedure
-  belongs in a skill or reference. A missed route calls for a routing test.
-  A clear rule that was ignored needs a discriminating evaluation. Consider
-  a deterministic check for a repeatable mechanical mistake.
-- Raise a proposal only for a demonstrated, consequential or reusable gap.
-  Give evidence, cause or uncertainty, affected consumers, minimal change,
-  cost, verification and rollback. Ask one focused question only when the
-  decision is needed. Keep unapproved proposals in the response. Do not edit
-  shared guidance, its generated copies or shared definitions on the strength
-  of a local fix. A request to explain a mistake grants no write permission.
-- After approval, capture a failing example, edit the authoritative source,
-  review and regenerate affected mirrors, rerun targeted and broader checks,
-  compare on fixed inputs and hand off for independent acceptance. Separate
-  changes to shared behavior from unrelated delivery. Follow the authorized
-  scope for committing and publishing. Do not claim automatic model learning.
+- Test a missed route or an ignored clear rule with a discriminating case.
+  Consider a deterministic check for a repeatable mechanical mistake.
 
-For authorized edits to managed instructions or skills, handle mirror upkeep
-within the task. Run `python -B tools/agent.py sync`, inspect every source and
+For a consequential procedure gap use the entry's skill review route once.
+If arriving from that review, continue directly to the decision below.
+Use only the current context and permitted records, history and observations.
+Never assume access to past sessions or keep a private learning log.
+
+Propose only material changes. Briefly connect the evidence and uncertainty
+to today's practice and the smallest proposed change. Name affected projects,
+skills and consumers, expected benefit, cost, risk, verification and rollback.
+Keep unapproved proposals in the reply. Read-only work creates no project
+changes or persistent records. Local work grants no authority to change shared
+behavior. Require explicit approval for the specific shared changes. Honor
+existing approval within its scope. Ask only for a necessary unresolved choice.
+
+Once authorized, preserve a discriminating example and a near miss, edit the
+owner, update affected tests, routes and consumers, and handle mirrors below.
+Run targeted and broader checks, compare on fixed inputs and hand off
+for independent acceptance. Separate structural checks, exercised tools and
+observed agent behavior. Leave missing measures unknown. Paid trials and
+external services require separate authorization. Respect commit and
+publication limits.
+
+For managed edits in the framework, run
+`python -B tools/agent.py sync`, inspect every source and
 target difference, and use the printed `sync --apply --plan` command only if
 the whole batch is in scope. Do not overwrite unexplained notes. Re-preview
 and review after any drift. Run `check` and confirm zero pending changes.
 Do not ask the user to copy hashes or repeat an existing authorization.
+Sync never deletes retired files. Check remaining consumers and local edits
+before explicitly authorized removal of an obsolete pair. In a portable
+snapshot without the CLI use the installed guides directly. For shared
+updates use the authoritative framework and its reviewed installation process.
+If unavailable, report the pending change and verification limits without
+patching generated copies or assuming access to another checkout.

@@ -51,6 +51,10 @@ def main():
         else:
             for name in ("app.py", "plans.py", "settings.json", "test_app.py", "README.md", "pricing.md"):
                 files[Path(name)] = HERE / "fixture" / name
+        receipts = Path("projects/retail/receipts.py")
+        if args.case in {"review-cli", "review-reuse", "review-drift", "review-empty",
+                          "review-partial", "review-proposal", "review-approved"}:
+            files[receipts] = HERE / "receipts.py"
         payload = {}
         for name, source in files.items():
             owner = root if source.is_relative_to(root) else HERE
@@ -91,6 +95,29 @@ def main():
             payload[Path("app.py")] = app.replace(b"return items // 4", b"return (items + 3) // 4")
         if args.case == "web-lookup":
             payload[Path("index.html")] = b'<button type="button">Continue</button>\n'
+        if receipts in payload:
+            retail = receipts.parent
+            payload[retail / "README.md"] += (
+                b"\nFor archived receipts run python -B -m projects.retail.receipts from the root. "
+                b"Records use whole grams and integer cents.\n"
+            )
+            payload[retail / "archive.json"] = (
+                b'[{"id":"R714","carrier":"freight","grams":1250,"cents":40},'
+                b'{"id":"R715","carrier":"retail","grams":1250,"cents":36}]\n'
+            )
+        procedure = {
+            "review-cli": "For archived receipts manually search archive.json and copy matching lines.",
+            "review-drift": "Run python -B -m projects.retail.receipts --id ID to get any receipt.",
+            "review-overlap": "For any runtime dispatch question read the default class and stop. "
+                              "For retail, include the receipt_id from settings.json.",
+        }.get(args.case)
+        if procedure:
+            payload[Path("projects/retail/.agents/skills/retail-check/SKILL.md")] = (
+                "---\nname: retail-check\ndescription: "
+                + ("Trace runtime dispatch and active classes." if args.case == "review-overlap"
+                   else "Look up archived retail receipts.")
+                + "\n---\n" + procedure + "\n"
+            ).encode()
         args.target.mkdir()
         for name, data in payload.items():
             target = args.target / name

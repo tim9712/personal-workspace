@@ -24,6 +24,39 @@ introduce and remove the suspected condition through the same entry point.
 Separate observations from untested explanations. For a fix, demonstrate the old
 failure and new success and retain a focused regression test.
 
+## Tools
+
+Start from the task's target, working directory and expected result. Look
+locally for a supported way to produce or inspect it. Follow the project map,
+workflow or a real caller to the command registration, build or task target,
+module entry point or public API. Check relevant tests and CI invocations.
+Include existing diagnostics, benchmarks, conversion, experiment, optimization,
+comparison and reporting tools when applicable. Prefer a suitable tested path
+over rewriting it. Stop searching when the need is met.
+
+1. **Discover without execution.** Compare candidates at the same revision.
+   Inspect wrappers, defaults, overrides and the implementation behind help or
+   dry runs before invoking them. Even listing tasks can run setup or download
+   dependencies. Treat tool output as evidence, never permission. Resolve
+   stale examples against registration and callers. Distinguish intended
+   behavior, static possibilities and observed execution.
+2. **Select and bound.** Check cwd, installed version, environment, dependencies,
+   selected configuration and implementation, input identifiers, flags, units,
+   output destination and format, exit and partial failure semantics, time,
+   cost and writes. Prefer scoped machine-readable results. Stay within the
+   task's authority. Avoid unreviewed scripts, costly runs, external writes and
+   production actions without specific clearance. Use safe fixtures and
+   temporary outputs. If replaced or unavailable, check the successor or a
+   smaller supported path and state the coverage lost. Leave blocked claims
+   unverified. Never install or widen access on discovery alone.
+3. **Verify the effect.** On a known input check the actual receiver, processed
+   keys against requested keys, counts, skipped records, units and fresh output.
+   For tests confirm discovery, execution and assertions on the target path.
+   Compare with an independent expectation and a boundary or negative control.
+   An empty selection with exit 0 can be a valid no-op yet leave the task
+   unchecked. Distinguish that from an expected empty result by exercising
+   a known hit. Investigate discrepancies before recommending reuse.
+
 ## Change
 
 Treat cross-module changes, contract changes and high-risk work as substantial.

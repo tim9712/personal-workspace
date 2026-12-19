@@ -22,6 +22,10 @@ authoritative sources for details and include only applicable facts.
   state owners, authoritative data and configuration sources.
 - Identify protected and generated files, generator inputs and commands, CI
   checks, deployment targets, operational assumptions, logs and recovery steps.
+- For a reusable tool link its registration and one tested caller. Include
+  when to choose it, a minimal input, expected coverage and important side
+  effects. Follow [Tools](engineering.md#tools) on changes. Keep volatile
+  options in the tool's own help.
 
 ## Domains
 
@@ -71,7 +75,7 @@ behavior use [Improvement](workspace.md#improvement).
   Restore guidance only after verification.
 - Preserve significant architectural choices, alternatives, rationale and
   consequences in the project's decision record. Link superseding decisions.
-  For recurring errors follow the improvement procedure above.
+  For corrections and proposals use [Improvement](workspace.md#improvement).
 - At milestones update the existing task record with the target revision or
   working state, decisions, completed work, exact checks and results, blockers,
   pending user actions and next step. To resume, compare that record with the

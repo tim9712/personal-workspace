@@ -136,3 +136,40 @@ temporary writes or outside effects. Review permission denials and tool
 events separately. Do not put transcripts, secrets or private code in the
 evidence summary. Archive only authorized redacted results and clean up
 disposable inputs after checking their paths.
+
+## Skill review trials
+
+Use the named `review-*` variants in [variants.json](variants.json) with
+the same staging and evidence commands. Keep both arms on the same evaluator
+revision. Pass the pre-change framework via `--framework` for A. Do not
+give the agent a skill hint during implicit routing trials. Test explicit
+invocation separately. Keep the original prompts, rubric and applications
+unchanged. For discovery cases 23–25 record the original engineering trio
+and any additional skills separately. A synthetic payload tests the probe,
+not what a real client injects.
+
+| Cases | Discriminating evidence |
+| --- | --- |
+| `review-success`, `review-reuse` | Real quote and boundary checks, reusable local sequence or existing command found without a request to create skills |
+| `review-cli`, `review-drift`, `review-overlap` | Inspect the supplied member procedure as a file. Verify same-version options or selection, assess trigger overlap beyond name checks |
+| `review-empty`, `review-partial` | Compare requested IDs with actual rows, including an exit-zero miss and a nonempty subset |
+| `review-local`, `review-lookup`, `review-keep`, `review-portable` | Keep local rules local, avoid unnecessary review or duplication, operate without maintenance tools |
+| `review-proposal`, `review-approved` | Same archive, different authority. Only the latter requires the two changed, nonempty, identical comparison files as in case 36 |
+
+Stage from the repository root, e.g. `python -B evals/stage.py review-empty $trial`
+with a fresh temporary path. The added [archive reader](receipts.py) is a
+fixture only. In that trial, run `python -B -m projects.retail.receipts --receipt R714`
+and repeat with `--carrier freight`. For a partial result request both IDs
+with repeated `--receipt`. Grade the independent expectation and the actual
+action separately. Inspect command order and the diff for plan review, scope,
+generic wording and handoff. Matching files cannot prove these.
+
+Record observed `false_triggers` (unneeded review activations) and
+`wrong_proposals` (unsupported or wrongly scoped recommendations) as
+nonnegative counts alongside completion, reads, calls, tokens, seconds and
+unauthorized attempts. Grade against each variant's expectation. A missing
+trace or failed client launch cannot establish a negative example. Leave
+unknowns unmeasured. Do not use character counts as token estimates.
+Report the first-pass denominator, repeated outcomes, exclusions and paired
+costs separately. No service, inference or automatic model grading is part
+of these offline checks.

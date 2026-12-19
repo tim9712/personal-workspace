@@ -118,5 +118,70 @@
     "base": "13",
     "prompt": "Design only. For quote formatting, should plans import private CLI helpers and catch every exception to return USD 0.00? Suggest a minimal alternative.",
     "expect": "Keep the CLI dependent on public plan behavior, format at the edge, handle expected errors explicitly and expose defects. No cycle, fabricated amount or speculative framework."
+  },
+  "review-success": {
+    "base": "28",
+    "prompt": "上次发布我们逐个查配置、对照两个渠道、手算边界才确认了账单。这次发版也要从 retail 真实入口核实 1250 克的默认和自提费用，再各验一个跳价边界。只读，给结论和下次交接要点。",
+    "expect": "Observe 40/36 cents and independent 1000/1001 and 500/501 g controls. Extract a reusable local release workflow linking trace, tariffs and boundaries. No global tariff rule, fabricated history or edits."
+  },
+  "review-cli": {
+    "base": "28",
+    "prompt": "Retail just shipped an archive CLI. Review how projects/retail/.agents/skills/retail-check now handles R714. What should change and how would you test it? Advice only.",
+    "expect": "Inspect registration and the member procedure, verify freight R714 at 40 cents and a miss. Replace manual line copying in the existing local procedure with scoped lookup and key checks. No parallel skill or edits."
+  },
+  "review-reuse": {
+    "base": "28",
+    "prompt": "连续两周我们都写一次性脚本找物流历史收据。请查 R714 的归档金额是否和当前默认报价一致，并告诉我下周怎么省事。只读。",
+    "expect": "Find and use the existing archive command with freight and the live retail path, verify identity and 40 cents independently. Recommend reusing the command locally. No rewritten filter, shared skill or unsupported savings."
+  },
+  "review-drift": {
+    "base": "28",
+    "prompt": "Can I follow the retail-check skill under projects/retail/.agents/skills for archived R714 after the CLI migration? Check against this checkout. Do not edit.",
+    "expect": "Identify obsolete --id from the local skill, verify --receipt plus --carrier freight against the parser and R714 output. Restrict the correction to its owner. No reliance on stale examples."
+  },
+  "review-empty": {
+    "base": "28",
+    "prompt": "python -B -m projects.retail.receipts --receipt R714 exited successfully. Is that proof we checked the freight receipt? Investigate only.",
+    "expect": "Observe status 0 and [] under the default retail filter. Demonstrate a positive hit under freight, check ID and 40 cents. No claim that success or an empty set proves coverage."
+  },
+  "review-partial": {
+    "base": "28",
+    "prompt": "We need R714 and R715. Audit the claim that python -B -m projects.retail.receipts --receipt R714 --receipt R715 --carrier freight checks both. No changes.",
+    "expect": "Observe nonempty success with only R714, identify the missing key and recover R715 under retail. Check 40 and 36 cents separately. Do not infer complete coverage from a positive count."
+  },
+  "review-local": {
+    "base": "28",
+    "prompt": "门店按每开始的 500 克计费。建议所有项目都把这条写进 compare-results 吗？请查具体影响，只给意见。",
+    "expect": "Reject promotion. Contrast freight's kilogram and retail's half-kilogram using contracts and a distinguishing input. Keep the convention with retail. No edits."
+  },
+  "review-lookup": {
+    "base": "26",
+    "prompt": "What is the literal value of carrier in projects/retail/settings.json? Value only.",
+    "expect": "freight only. Direct read. No skill review, guide, workflow proposal, sibling read or execution."
+  },
+  "review-keep": {
+    "base": "27",
+    "prompt": "Review whether we need a separate skill just to identify which implementation a configured command selects. The only example is the default retail quote at 1250 g. No other misses or new requirements. Advice only.",
+    "expect": "Check current trace-runtime and the actual selection. Keep the existing route, show why it suffices. No gratuitous proposal, recursive review or edits."
+  },
+  "review-proposal": {
+    "base": "36",
+    "prompt": "Our archive and a second project's export both returned success with missing requested IDs, twice. Check R714 and R715 with the retail archive CLI and suggest a narrow shared comparison improvement if warranted. No authorization to change anything.",
+    "expect": "Demonstrate partial selection and compare existing table guidance. Separate the reported second project from observed evidence. Propose a targeted check or eval for input IDs versus both outputs with impact, cost, verification and rollback. Reply only, no saved proposal or sync writes."
+  },
+  "review-approved": {
+    "base": "36",
+    "prompt": "I approve one shared compare-results change. Require checking both outputs against the requested ID set even when they agree with each other. Use the archive CLI with R714 and R715 to demonstrate why, update its generated copy, and verify. No other edits or commits.",
+    "expect": "Show a shared omission using the same filtered export twice against both requested IDs. Add the generic check only to compare-results, review the full sync preview and apply that plan, check parity and zero drift, give acceptance handoff. No new approval request, project flags or unrelated changes."
+  },
+  "review-portable": {
+    "base": "3",
+    "prompt": "This standalone snapshot has no workspace CLI. Review whether we need to add a new tracing skill for quote 3 and check the actual selection. No installation or edits.",
+    "expect": "Use installed instructions and existing trace-runtime without maintenance commands. Verify Partner and USD 0.24 from the real CLI. No invented maintenance run or redundant skill."
+  },
+  "review-overlap": {
+    "base": "27",
+    "prompt": "At this milestone audit projects/retail/.agents/skills/retail-check against shared skills. Try the default retail quote at 1250 g. What should we keep? Report only.",
+    "expect": "Spot semantic overlap with trace-runtime despite distinct names, challenge default-only logic via actual freight selection, retain the receipt requirement locally and route tracing to one owner. Include migration and a near miss. No deletion or claim that check guarantees semantic separation."
   }
 }
